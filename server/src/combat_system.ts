@@ -33,7 +33,7 @@ import {
   rangeSuppressionGainRuntime,
 } from "./stress_accuracy";
 import { onSoldierKilled } from "./scenario_rules";
-import { FIRE_AT_WILL, POSITION_DOWN, type CombatShotPayload, type Vec2i } from "./types";
+import { FIRE_AT_WILL, POSITION_DOWN, type CombatShotPayload, type Vec2i, vecEq } from "./types";
 import { ammoCost, effectiveWeaponRange, WEAPON_LMG, WEAPON_SMG } from "./weapons";
 
 const MAX_AUTOMATIC_BURST_STRESS = 65;
@@ -62,6 +62,7 @@ export function canFireYet(state: GameState, shooter: SoldierState, rangeTiles: 
 }
 
 export function isFacingTarget(shooter: SoldierState, target: SoldierState): boolean {
+  if (vecEq(shooter.gridPosition, target.gridPosition)) return true;
   const aim = towardCell(shooter.gridPosition, target.gridPosition);
   return aim.x === shooter.facing.x && aim.y === shooter.facing.y;
 }
@@ -99,10 +100,9 @@ export function resolveShot(
     return shot;
   }
 
-  const facing = towardCell(shooter.gridPosition, target.gridPosition);
-  if (facing.x !== 0 || facing.y !== 0) {
-    shooter.facing = facing;
-    shot.facing = { ...facing };
+  if (!vecEq(shooter.gridPosition, target.gridPosition)) {
+    shooter.facing = towardCell(shooter.gridPosition, target.gridPosition);
+    shot.facing = { ...shooter.facing };
   }
 
   const los = evaluate(shooter.gridPosition, target.gridPosition, state.map, state.losOccupants());

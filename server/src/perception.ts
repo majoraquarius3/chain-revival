@@ -239,7 +239,8 @@ export function spotScore(observer: SoldierState, target: SoldierState, state: G
   if (dist > range) {
     return -1;
   }
-  if (!isFacingTowardTarget(observer.gridPosition, observer.facing, target.gridPosition, range)) {
+  // Opponents can cross the same tile. There is no facing bearing at zero distance.
+  if (dist > 0 && !isFacingTowardTarget(observer.gridPosition, observer.facing, target.gridPosition, range)) {
     return -1;
   }
   let score = VIS_BASE - dist * VIS_DIST;
