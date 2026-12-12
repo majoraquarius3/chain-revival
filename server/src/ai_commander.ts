@@ -41,6 +41,7 @@ export interface AiBattlefieldSnapshot {
 export function buildSnapshot(
   state: GameState,
   aiPlayerIds: number[],
+  fireteams: ReadonlyMap<number, AiCommander> = new Map(),
 ): AiBattlefieldSnapshot {
   const visible = new Map<number, SoldierState[]>();
   const known = new Map<number, SoldierState[]>();
@@ -48,11 +49,12 @@ export function buildSnapshot(
   const moving = new Map<number, boolean>();
 
   for (const pid of aiPlayerIds) {
-    const teamId = pid; // In this server, player_id === teamId for AI
+    const commander = fireteams.get(pid);
+    const teamId = commander?.teamId ?? pid;
     const livingSoldiers: SoldierState[] = [];
     let anyMoving = false;
     for (const s of state.soldiersOnTeam(teamId)) {
-      if (s.isDead || s.isStunned(state.clock.getTicksMsec())) continue;
+      if (s.isDead || s.isStunned(state.clock.getTicksMsec()) || (commander && !commander.owns(s.soldierId))) continue;
       livingSoldiers.push(s);
       if (s.isMoving) anyMoving = true;
     }
@@ -153,6 +155,9 @@ const STRESS_HEAVY_FIRE = 55.0;
 const OPEN_PRONE_CHANCE = 0.12;
 const OPEN_PRONE_COOLDOWN_MSEC = 8000;
 const DEDUP_EXPIRE_MSEC = 2000;
+const SURVIVAL_LANES = ["West Field", "Big House", "Stone House", "Big House"];
+const SURVIVAL_ASSAULT_RANGE = 8;
+const SURVIVAL_ROUTE_ARRIVE_DIST = 6;
 const WATCHDOG_IDLE_MSEC = 5000;
 const COVER_POST_ARRIVE_DIST = 0;
 const MAX_COVER_CHECKS_PER_QUERY = 96;
@@ -465,6 +470,7 @@ export class AiCommander {
   private coverThreatCell = vec(-999, -999);
   private contactBoundActive = false;
   private pressingObjective = false;
+  private survivalRouteDone = false;
 
   // Dedup
   private lastMoveCell = vec(-999, -999);
@@ -484,10 +490,15 @@ export class AiCommander {
   // Snapshot (set per tick)
   private snapshot: AiBattlefieldSnapshot | null = null;
 
-  constructor(playerId: number, teamId: number, planId = PLAN_ATTACK_CENTER, private readonly pressObjectiveWithoutContact = false) {
+  constructor(playerId: number, teamId: number, planId = PLAN_ATTACK_CENTER, private readonly pressObjectiveWithoutContact = false,
+    readonly soldierIds?: ReadonlySet<number>) {
     this.playerId = playerId;
     this.teamId = teamId;
     this.planId = planId;
+  }
+
+  owns(soldierId: number): boolean {
+    return this.soldierIds?.has(soldierId) ?? true;
   }
 
   requestReplan(_reason = ""): void {
@@ -504,13 +515,17 @@ export class AiCommander {
     snapshot: AiBattlefieldSnapshot | null = null,
   ): Vec2i {
     this.commandsThisTick = 0;
-    this.snapshot = snapshot ?? buildSnapshot(state, [this.playerId]);
+    this.snapshot = snapshot ?? buildSnapshot(state, [this.playerId], new Map([[this.playerId, this]]));
 
     const livingN = this.livingSoldiers(state).length;
     this.commandBudget = Math.max(1, Math.min(livingN, MAX_COMMANDS_PER_TICK));
 
     const visible = this.snapshot.visibleFor(this.playerId);
     const known = this.snapshot.knownFor(this.playerId);
+    if (this.soldierIds) {
+      this.runSurvivalWave(state, findPath, submitCommand, visible, known);
+      return this.currentObjective?.cell ?? vec(-999, -999);
+    }
     const reaction = this.threatsForReaction(state, visible, known);
 
     if (reaction.length === 0) {
@@ -533,6 +548,66 @@ export class AiCommander {
       return this.currentObjective.cell;
     }
     return vec(-999, -999);
+  }
+
+  /** Legacy Survival lanes and close assault, using online movement and combat rules. */
+  private runSurvivalWave(
+    state: GameState, findPath: FindPathFn, submit: SubmitFn,
+    visible: SoldierState[], known: SoldierState[],
+  ): void {
+    const soldiers = this.livingSoldiers(state);
+    if (soldiers.length === 0) return;
+    const center = this.formationCenter(state);
+    const lane = SURVIVAL_LANES[(this.playerId - 2) % SURVIVAL_LANES.length];
+    const label = state.map.labels.get(lane);
+    const waypoint = label && clampWalkable(state.map, label);
+    if (!waypoint || manhattan(center, waypoint) <= SURVIVAL_ROUTE_ARRIVE_DIST) this.survivalRouteDone = true;
+    const vp = state.map.victoryPoints[0] ?? state.map.team1Spawns[0] ?? vec(21, 16);
+    const goal = !this.survivalRouteDone && waypoint ? waypoint : clampWalkable(state.map, vp);
+    this.currentObjective = makeObj("survival_route", this.survivalRouteDone ? "GE Lines" : lane, goal, "sector", 20);
+
+    const inAssault = known.some(enemy => manhattan(center, enemy.gridPosition) <= SURVIVAL_ASSAULT_RANGE);
+    if (visible.length > 0) {
+      this.faceThreat(state, submit, visible);
+      this.tryFire(state, submit, visible);
+    }
+    if (inAssault) this.tryGrenade(state, submit, visible.length > 0 ? visible : known, 1);
+    if (this.fireteamIsMoving(state) || !this.hasCommandBudget()) return;
+
+    if (!inAssault) {
+      if (this.tryContactBoundForward(state, findPath, submit, visible)) return;
+      const lead = this.leadSoldier(state);
+      if (!lead) return;
+      if (this.submitMove(state, submit, lead.teamId, lead.soldierId, goal, MOVE_SCOPE_SQUAD, MOVEMENT_RUN)) return;
+      for (const soldier of soldiers) {
+        if (!this.hasCommandBudget()) break;
+        this.survivalStep(state, findPath, submit, soldier, goal);
+      }
+      return;
+    }
+
+    const ordered = soldiers.slice().sort((a, b) => a.soldierId - b.soldierId);
+    const soldier = ordered[this.boundSoldierIdx++ % ordered.length];
+    const threat = this.selectBestThreat(state, visible.length > 0 ? visible : known);
+    const target = threat?.gridPosition ?? goal;
+    const from = soldier.gridPosition;
+    if (threat && !standCoveredVsThreat(from, target, state.map)) {
+      const cover = nearestCoverWithin(state, from, target, 10, [], false, true);
+      if (cover.x > -900 && this.coverIsShortOfThreat(from, cover, target) &&
+          manhattan(cover, target) < manhattan(from, target) &&
+          this.submitMove(state, submit, soldier.teamId, soldier.soldierId, cover, MOVE_SCOPE_SINGLE,
+            this.coverApproachMode(state))) return;
+    }
+    this.survivalStep(state, findPath, submit, soldier, target);
+  }
+
+  private survivalStep(state: GameState, findPath: FindPathFn, submit: SubmitFn,
+    soldier: SoldierState, goal: Vec2i): void {
+    const from = soldier.gridPosition;
+    if (vecEq(from, goal)) return;
+    // Use the authoritative path's first legal step (including corner rules).
+    const step = findPath(from, goal)[1];
+    if (step) this.submitMove(state, submit, soldier.teamId, soldier.soldierId, step, MOVE_SCOPE_SINGLE, MOVEMENT_RUN);
   }
 
   // -------------------------------------------------------------------------
@@ -1138,7 +1213,7 @@ export class AiCommander {
     }
   }
 
-  private tryGrenade(state: GameState, submit: SubmitFn, visible: SoldierState[]): void {
+  private tryGrenade(state: GameState, submit: SubmitFn, visible: SoldierState[], minimumCluster = 2): void {
     if (visible.length === 0 || !this.hasCommandBudget()) return;
     const threat = this.selectBestThreat(state, visible);
     if (!threat) return;
@@ -1150,7 +1225,7 @@ export class AiCommander {
         cluster++;
       }
     }
-    if (cluster < 2) return;
+    if (cluster < minimumCluster) return;
 
     // Friendly fire check (simplified: check own soldiers in blast)
     for (const own of state.soldiersOnTeam(this.teamId)) {
@@ -1291,7 +1366,7 @@ export class AiCommander {
   private livingSoldiers(state: GameState): SoldierState[] {
     if (this.snapshot) return this.snapshot.livingFor(this.playerId);
     const nowMsec = state.clock.getTicksMsec();
-    return state.soldiersOnTeam(this.teamId).filter((s) => !s.isDead && !s.isStunned(nowMsec));
+    return state.soldiersOnTeam(this.teamId).filter((s) => this.owns(s.soldierId) && !s.isDead && !s.isStunned(nowMsec));
   }
 
   private fireteamIsMoving(state: GameState): boolean {

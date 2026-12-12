@@ -37,6 +37,7 @@ import {
 import { AiCommanderFramework, type AiFrameworkOptions } from "./ai_commander_framework";
 import {
   processTick as processScenarioTick,
+  retreatSurvival,
   onSoldierKilled as scenarioOnKill,
   totalPoints,
   endCauseMessage,
@@ -46,6 +47,8 @@ import {
   WINNER_DRAW,
   END_CAUSE_FORFEIT,
 } from "./scenario_rules";
+import { SurvivalWaves, type SurvivalDifficulty } from "./survival_waves";
+import { PLAN_ATTACK_CENTER } from "./ai_plan";
 import { GameState } from "./game_state";
 import { MapData } from "./map_data";
 import type { ClockPumpResult } from "./simulation_clock";
@@ -53,6 +56,7 @@ import {
   DEFAULT_MAP_ID,
   MATCH_ID,
   TEAM_USA,
+  TEAM_GERMANY,
   type FaceCommandIntent,
   type FireAtCommandIntent,
   type FireControlCommandIntent,
@@ -126,6 +130,7 @@ export interface MatchOptions {
   singlePlayerTeam?: number;
   matchId?: string;
   survival?: boolean;
+  survivalDifficulty?: SurvivalDifficulty;
   unranked?: boolean;
 }
 
@@ -141,6 +146,7 @@ export class LocalMatch {
   readonly matchId: string;
   private readonly singlePlayerTeam: number | null;
   private readonly survival: boolean;
+  private readonly survivalWaves: SurvivalWaves | null;
   private readonly unranked: boolean;
   readonly dbMatchId: string;
   readonly gameState: GameState;
@@ -179,6 +185,9 @@ export class LocalMatch {
     this.unranked = options.unranked === true || this.singlePlayerTeam !== null;
     const map = MapData.loadFromRepo(mapId);
     this.gameState = new GameState(map, options.scenarioTimeSec, this.matchId);
+    this.survivalWaves = this.survival && options.survivalDifficulty
+      ? new SurvivalWaves(this.gameState, options.survivalDifficulty)
+      : null;
     this.replay.captureInitialState(this.gameState);
     // Start paused, waiting for both sides to connect.
     this.phase = "created";
@@ -249,9 +258,9 @@ export class LocalMatch {
       this.broadcast({
         type: "match_starting",
         matchId: this.matchId,
-        message: this.singlePlayerTeam === null
+        message: this.survivalWaves ? "Survival is ready." : this.singlePlayerTeam === null
           ? "Both sides connected. Deploy your soldiers!" : "Deploy your soldiers!",
-        deploymentTimeSec: LocalMatch.DEPLOYMENT_TIME_SEC,
+        deploymentTimeSec: this.survivalWaves ? 0 : LocalMatch.DEPLOYMENT_TIME_SEC,
       });
       this.checkAllClientsReady();
       if (this.phase === "created") {
@@ -285,11 +294,14 @@ export class LocalMatch {
       clearTimeout(this.clientReadyTimer);
       this.clientReadyTimer = null;
     }
-    this.deploymentRemainingSec = LocalMatch.DEPLOYMENT_TIME_SEC;
+    this.deploymentRemainingSec = this.survivalWaves ? 0 : LocalMatch.DEPLOYMENT_TIME_SEC;
     this.phase = "running";
     this.startDriver();
     this.onMatchStarted?.();
-    console.log("All clients ready — deployment phase (%ds)!", LocalMatch.DEPLOYMENT_TIME_SEC);
+    console.log("All clients ready — deployment phase (%ds)!", this.deploymentRemainingSec);
+    if (this.survivalWaves) {
+      this.broadcast({ type: "deployment_ended", matchId: this.matchId, simMsec: this.clock.getTicksMsec() });
+    }
   }
 
   private forceStartDeployment(): void {
@@ -300,7 +312,7 @@ export class LocalMatch {
     const assigned = [...this.clients.values()].filter(c => c.teamId !== null).length;
     console.log("Client-ready timeout (%ds) — starting deployment with %d/%d ready",
       LocalMatch.CLIENT_READY_TIMEOUT_MS / 1000, this.readyClients.size, assigned);
-    this.deploymentRemainingSec = LocalMatch.DEPLOYMENT_TIME_SEC;
+    this.deploymentRemainingSec = this.survivalWaves ? 0 : LocalMatch.DEPLOYMENT_TIME_SEC;
     this.phase = "running";
     this.startDriver();
     this.onMatchStarted?.();
@@ -326,6 +338,7 @@ export class LocalMatch {
     this.snapshotSends += 1;
     ws.send(JSON.stringify({
       ...this.gameState.getSnapshot(this.phase),
+      ...(this.survivalWaves ? { survival: this.survivalWaves.status() } : {}),
       deploymentComplete: this.phase === "running" && this.deploymentRemainingSec <= 0,
       deployTimeRemainingSec: this.deploymentRemainingSec,
     }));
@@ -697,6 +710,8 @@ export class LocalMatch {
   setupAi(options: AiFrameworkOptions): void {
     this.aiFramework = new AiCommanderFramework(payload => this.broadcast(payload));
     this.aiFramework.setup(this.gameState, { ...options, pressObjectiveWithoutContact: this.survival });
+    if (this.survivalWaves) this.aiFramework.scopeInitialSurvivalFireteam(this.gameState,
+      options.plans?.[TEAM_GERMANY] ?? PLAN_ATTACK_CENTER);
   }
 
   handleGrenade(clientId: string, intent: GrenadeCommandIntent): void {
@@ -807,6 +822,18 @@ export class LocalMatch {
       }
       return;
     }
+    if (this.survivalWaves && this.gameState.soldiersOnTeam(TEAM_USA).some(s => !s.isDead)) {
+      const squad = this.survivalWaves.deployIfDue(tickId);
+      if (squad.length > 0) {
+        this.aiFramework?.addFireteam(this.gameState, this.survivalWaves.wave + 1, TEAM_GERMANY,
+          PLAN_ATTACK_CENTER, squad.map(s => s.soldierId));
+        this.broadcast({
+          type: "survival_reinforcements", matchId: this.matchId,
+          simMsec: this.clock.getTicksMsec(), wave: this.survivalWaves.wave,
+          soldiers: squad.map(s => s.toSnapshot()),
+        });
+      }
+    }
     // AI commanders think on a staggered schedule (every ~4 ticks).
     if (this.aiFramework !== null) {
       this.aiFramework.tick(this.gameState);
@@ -844,7 +871,7 @@ export class LocalMatch {
 
       // Scenario clock + victory point capture + end conditions
       const tickSec = 0.5; // COMBAT_SCAN_TICKS * 50ms
-      const scenarioEnded = processScenarioTick(this.gameState, this.gameState.scenario, tickSec);
+      const scenarioEnded = processScenarioTick(this.gameState, this.gameState.scenario, tickSec, this.survivalWaves !== null);
       if (!scenarioEnded) {
         this.broadcast({
           type: "scenario_time",
@@ -852,6 +879,7 @@ export class LocalMatch {
           serverBuild,
           simMsec: this.clock.getTicksMsec(),
           timeRemainingSec: this.gameState.scenario.timeRemainingSec,
+          ...(this.survivalWaves ? { survival: this.survivalWaves.status() } : {}),
           usaKillPoints: this.gameState.scenario.killPoints[1] ?? 0,
           germanyKillPoints: this.gameState.scenario.killPoints[2] ?? 0,
           // Stress decays here every scan; clients otherwise only see it rise via shots.
@@ -875,81 +903,90 @@ export class LocalMatch {
           });
         }
       }
-      if (scenarioEnded) {
-        this.phase = "ended";
+      if (scenarioEnded) this.finishScenario();
+    }
+  }
 
-        const usaKills = this.gameState.scenario.killCounts[1] ?? 0;
-        const germanyKills = this.gameState.scenario.killCounts[2] ?? 0;
-        const usaTerrainPts = this.gameState.scenario.terrainPoints[1] ?? 0;
-        const germanyTerrainPts = this.gameState.scenario.terrainPoints[2] ?? 0;
-        const winner = this.gameState.scenario.winner;
-        const isDraw = winner === WINNER_DRAW;
-        const usaWon = winner === WINNER_USA;
-        const germanyWon = winner === WINNER_GERMANY;
+  /** Deliberate retreat shows the usual debrief; dropping the socket only abandons the run. */
+  requestSurvivalRetreat(clientId: string): void {
+    if (!this.survivalWaves || this.phase !== "running" || this.clients.get(clientId)?.teamId !== TEAM_USA) return;
+    if (retreatSurvival(this.gameState.scenario)) this.finishScenario();
+  }
 
-        // Private play is not ranked. Score the initial Survival wave on the server.
-        const usaPPEarned = !this.unranked
-          ? calculatePP(usaWon, isDraw, usaKills, usaTerrainPts) : 0;
-        const germanyPPEarned = !this.unranked
-          ? calculatePP(germanyWon, isDraw, germanyKills, germanyTerrainPts) : 0;
-        const survivalResult = this.survival ? {
-          survivalScore: Math.max(0, totalPoints(this.gameState.scenario, TEAM_USA)),
-          survivalWave: 1,
-        } : {};
+  private finishScenario(): void {
+    this.phase = "ended";
 
-        this.broadcast({
-          type: "match_ended",
-          matchId: this.matchId,
-          simMsec: this.clock.getTicksMsec(),
-          endCause: this.gameState.scenario.endCause,
-          winner,
-          endCauseMessage: endCauseMessage(this.gameState.scenario.endCause),
-          winnerMessage: winnerDisplayName(winner),
-          ...survivalResult,
-          usaKillPoints: this.gameState.scenario.killPoints[1] ?? 0,
-          usaTerrainPoints: usaTerrainPts,
-          usaTotalPoints: totalPoints(this.gameState.scenario, 1),
-          germanyKillPoints: this.gameState.scenario.killPoints[2] ?? 0,
-          germanyTerrainPoints: germanyTerrainPts,
-          germanyTotalPoints: totalPoints(this.gameState.scenario, 2),
-          usaKills,
-          germanyKills,
-          usaPPEarned,
-          germanyPPEarned,
-          timeRemainingSec: this.gameState.scenario.timeRemainingSec,
-        });
-        this.stopDriver();
+    const usaKills = this.gameState.scenario.killCounts[1] ?? 0;
+    const germanyKills = this.gameState.scenario.killCounts[2] ?? 0;
+    const usaTerrainPts = this.gameState.scenario.terrainPoints[1] ?? 0;
+    const germanyTerrainPts = this.gameState.scenario.terrainPoints[2] ?? 0;
+    const winner = this.gameState.scenario.winner;
+    const isDraw = winner === WINNER_DRAW;
+    const usaWon = winner === WINNER_USA;
+    const germanyWon = winner === WINNER_GERMANY;
 
-        // Notify index.ts so it can record the result in Supabase
-        if (this.onMatchEnded) {
-          const clientTeams = new Map<string, number | null>();
-          for (const [cid, mc] of this.clients) {
-            clientTeams.set(cid, mc.teamId);
-          }
-          this.onMatchEnded({
-            matchId: this.matchId,
-            dbMatchId: this.dbMatchId,
-            mapId: this.gameState.map.mapId,
-            teamSize: 0,
-            durationMs: this.clock.getTicksMsec(),
-            winner,
-            endCause: this.gameState.scenario.endCause,
-            usaKillPoints: this.gameState.scenario.killPoints[1] ?? 0,
-            usaTerrainPoints: usaTerrainPts,
-            usaTotalPoints: totalPoints(this.gameState.scenario, 1),
-            germanyKillPoints: this.gameState.scenario.killPoints[2] ?? 0,
-            germanyTerrainPoints: germanyTerrainPts,
-            germanyTotalPoints: totalPoints(this.gameState.scenario, 2),
-            usaKills,
-            germanyKills,
-            usaPPEarned,
-            germanyPPEarned,
-            clientTeams,
-            replayData: this.replay.getReplayData(),
-            ...survivalResult,
-          });
-        }
+    // Private play is not ranked. Report the wave reached and server-verified score.
+    const usaPPEarned = !this.unranked
+      ? calculatePP(usaWon, isDraw, usaKills, usaTerrainPts) : 0;
+    const germanyPPEarned = !this.unranked
+      ? calculatePP(germanyWon, isDraw, germanyKills, germanyTerrainPts) : 0;
+    const survivalResult = this.survival ? {
+      survivalScore: Math.max(0, totalPoints(this.gameState.scenario, TEAM_USA)),
+      survivalWave: this.survivalWaves?.wave ?? 1,
+    } : {};
+
+    this.broadcast({
+      type: "match_ended",
+      matchId: this.matchId,
+      simMsec: this.clock.getTicksMsec(),
+      endCause: this.gameState.scenario.endCause,
+      winner,
+      endCauseMessage: endCauseMessage(this.gameState.scenario.endCause),
+      winnerMessage: winnerDisplayName(winner),
+      ...survivalResult,
+      ...(this.survivalWaves ? { survival: this.survivalWaves.status() } : {}),
+      usaKillPoints: this.gameState.scenario.killPoints[1] ?? 0,
+      usaTerrainPoints: usaTerrainPts,
+      usaTotalPoints: totalPoints(this.gameState.scenario, 1),
+      germanyKillPoints: this.gameState.scenario.killPoints[2] ?? 0,
+      germanyTerrainPoints: germanyTerrainPts,
+      germanyTotalPoints: totalPoints(this.gameState.scenario, 2),
+      usaKills,
+      germanyKills,
+      usaPPEarned,
+      germanyPPEarned,
+      timeRemainingSec: this.gameState.scenario.timeRemainingSec,
+    });
+    this.stopDriver();
+
+    // Notify index.ts so it can record the result in Supabase
+    if (this.onMatchEnded) {
+      const clientTeams = new Map<string, number | null>();
+      for (const [cid, mc] of this.clients) {
+        clientTeams.set(cid, mc.teamId);
       }
+      this.onMatchEnded({
+        matchId: this.matchId,
+        dbMatchId: this.dbMatchId,
+        mapId: this.gameState.map.mapId,
+        teamSize: 0,
+        durationMs: this.clock.getTicksMsec(),
+        winner,
+        endCause: this.gameState.scenario.endCause,
+        usaKillPoints: this.gameState.scenario.killPoints[1] ?? 0,
+        usaTerrainPoints: usaTerrainPts,
+        usaTotalPoints: totalPoints(this.gameState.scenario, 1),
+        germanyKillPoints: this.gameState.scenario.killPoints[2] ?? 0,
+        germanyTerrainPoints: germanyTerrainPts,
+        germanyTotalPoints: totalPoints(this.gameState.scenario, 2),
+        usaKills,
+        germanyKills,
+        usaPPEarned,
+        germanyPPEarned,
+        clientTeams,
+        replayData: this.replay.getReplayData(),
+        ...survivalResult,
+      });
     }
   }
 

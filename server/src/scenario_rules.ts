@@ -20,6 +20,7 @@ export type { VictoryPointEntry };
 
 export const END_CAUSE_NONE = 0;
 export const END_CAUSE_TIME_GONE = 1;
+export const END_CAUSE_RETREAT = 2;
 export const END_CAUSE_EXTERMINATION = 4;
 export const END_CAUSE_FORFEIT = 5;
 
@@ -83,6 +84,7 @@ export function processTick(
   state: GameState,
   scenario: ScenarioState,
   tickSec: number,
+  endlessSurvival = false,
 ): boolean {
   if (scenario.ended) {
     return false;
@@ -102,17 +104,23 @@ export function processTick(
     awardHeldVictoryPoints(scenario);
     return endScenario(scenario, END_CAUSE_EXTERMINATION, WINNER_GERMANY);
   }
-  if (livingSoldierCount(state, TEAM_GERMANY) <= 0) {
+  if (!endlessSurvival && livingSoldierCount(state, TEAM_GERMANY) <= 0) {
     awardHeldVictoryPoints(scenario);
     return endScenario(scenario, END_CAUSE_EXTERMINATION, WINNER_USA);
   }
 
   // Time expired
-  if (scenario.timeRemainingSec <= 0) {
+  if (!endlessSurvival && scenario.timeRemainingSec <= 0) {
     return endByScore(scenario);
   }
 
   return false;
+}
+
+export function retreatSurvival(scenario: ScenarioState): boolean {
+  if (scenario.ended) return false;
+  awardHeldVictoryPoints(scenario);
+  return endScenario(scenario, END_CAUSE_RETREAT, WINNER_GERMANY);
 }
 
 /** Call after a soldier is killed to update scoring. */
@@ -162,6 +170,8 @@ export function endCauseMessage(cause: number): string {
   switch (cause) {
     case END_CAUSE_TIME_GONE:
       return "The mission ended because the mission time is up.";
+    case END_CAUSE_RETREAT:
+      return "The mission ended because your side retreated.";
     case END_CAUSE_EXTERMINATION:
       return "The mission ended because one side was wiped out.";
     case END_CAUSE_FORFEIT:

@@ -3,7 +3,7 @@
  * Discovers AI-controlled teams, ticks AiCommanders, coordinates objectives,
  * and submits gameplay commands through the match's command handlers.
  *
- * Port of AiCommanderFramework.gd (no survival mode).
+ * Port of AiCommanderFramework.gd.
  */
 
 import { AiCommander } from "./ai_commander";
@@ -85,6 +85,16 @@ export class AiCommanderFramework {
     }
   }
 
+  addFireteam(state: GameState, playerId: number, teamId: number, planId: string, soldierIds: number[]): void {
+    this.commanders.set(playerId, new AiCommander(playerId, teamId,
+      resolveToConcrete(planId, state.rng), true, new Set(soldierIds)));
+  }
+
+  scopeInitialSurvivalFireteam(state: GameState, planId: string): void {
+    this.addFireteam(state, TEAM_GERMANY, TEAM_GERMANY, planId,
+      state.soldiersOnTeam(TEAM_GERMANY).map(s => s.soldierId));
+  }
+
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
   }
@@ -105,6 +115,12 @@ export class AiCommanderFramework {
     const thinkers: AiCommander[] = [];
     let slot = 0;
     for (const commander of this.commanders.values()) {
+      if (commander.soldierIds && ![...commander.soldierIds].some(id =>
+        state.getSoldier(commander.teamId, id)?.isDead === false)) {
+        this.commanders.delete(commander.playerId);
+        this.coordinator.setClaim(commander.playerId, {x:-999,y:-999});
+        continue;
+      }
       if ((this.tickCounter + slot) % THINK_EVERY_N_TICKS === 0) {
         thinkers.push(commander);
       }
@@ -116,8 +132,8 @@ export class AiCommanderFramework {
     }
 
     // One shared battlefield read for all thinkers.
-    const thinkerTeamIds = thinkers.map((c) => c.teamId);
-    const snapshot = buildSnapshot(state, thinkerTeamIds);
+    const thinkerIds = thinkers.map(c => c.playerId);
+    const snapshot = buildSnapshot(state, thinkerIds, this.commanders);
 
     // Shared A* budget.
     this.pathfindsRemaining = MAX_AI_PATHFINDS_PER_TICK;
@@ -129,10 +145,10 @@ export class AiCommanderFramework {
     const nowMsec = state.clock.getTicksMsec();
 
     for (const commander of thinkers) {
-      const claimed = this.coordinator.claimedCellsFor(commander.teamId);
+      const claimed = commander.soldierIds ? [] : this.coordinator.claimedCellsFor(commander.playerId);
 
       const submitCommand = (command: Record<string, unknown>): { success: boolean } => {
-        return this.submitCommand(state, commander.teamId, command);
+        return this.submitCommand(state, commander.teamId, command, commander.soldierIds);
       };
 
       const cell = commander.tick(
@@ -144,7 +160,7 @@ export class AiCommanderFramework {
         snapshot,
       );
 
-      this.coordinator.setClaim(commander.teamId, cell);
+      if (!commander.soldierIds) this.coordinator.setClaim(commander.playerId, cell);
     }
 
     this.coordinator.resolveDuplicateClaims(
@@ -191,6 +207,7 @@ export class AiCommanderFramework {
     state: GameState,
     teamId: number,
     command: Record<string, unknown>,
+    soldierIds?: ReadonlySet<number>,
   ): { success: boolean } {
     const type = command.type as string;
 
@@ -206,7 +223,7 @@ export class AiCommanderFramework {
           scope: Number(command.scope ?? 0),
           movementMode: Number(command.movementMode ?? 0),
         };
-        const result = executeMove(state, intent, teamId);
+        const result = executeMove(state, intent, teamId, false, soldierIds);
         if (result.moveOrders.length === 0) return { success: false };
         // Position ticks alone make an idle sprite slide. Send the accepted
         // path before its first movement tick, just like a human order.
@@ -217,7 +234,7 @@ export class AiCommanderFramework {
       }
 
       case "halt_command": {
-        const result = executeSquadHalt(state, teamId);
+        const result = executeSquadHalt(state, teamId, soldierIds);
         if (!result.success) return { success: false };
         this.publishAction(toMoveResultPayload(state.matchId, `ai-halt-${++this.actionSequence}`, result));
         return { success: true };
@@ -234,7 +251,7 @@ export class AiCommanderFramework {
           scope: Number(command.scope ?? 0),
           aimWorld: null,
         };
-        const result = executeFace(state, intent, teamId);
+        const result = executeFace(state, intent, teamId, soldierIds);
         if (result.success) this.publishAction({ ...toFaceResultPayload(state.matchId, intent.requestId, result), statusMessage: "" });
         return { success: result.success };
       }
@@ -251,7 +268,7 @@ export class AiCommanderFramework {
           scope: Number(command.scope ?? 0),
           targetCell: command.targetCell as Vec2i | undefined,
         };
-        const result = executeFireAt(state, intent, teamId);
+        const result = executeFireAt(state, intent, teamId, soldierIds);
         if (result.success) {
           // Include stopped paths and facing immediately; a later shot or
           // target snapshot cannot tell the client where to stop animating.

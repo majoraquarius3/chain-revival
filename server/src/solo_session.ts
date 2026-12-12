@@ -8,6 +8,7 @@ import { guestSessions } from "./guest_sessions";
 import { onlineModeEvents } from "./online_mode_events";
 import { getUserId } from "./supabase_auth";
 import { getPlayerFlags } from "./supabase_client";
+import { parseSurvivalDifficulty } from "./survival_waves";
 import { TEAM_GERMANY, TEAM_USA } from "./types";
 
 type Request = Record<string, unknown>;
@@ -37,6 +38,12 @@ export class SoloSession {
       return;
     }
     const mode = MODES[hello.soloMode];
+    // Older clients cannot render new squads. Keep their original one-wave match.
+    const survivalDifficulty = parseSurvivalDifficulty(hello.survivalDifficulty);
+    if ("survivalDifficulty" in hello && (!mode.survival || !survivalDifficulty)) {
+      this.reject("Choose a valid Survival difficulty.");
+      return;
+    }
     if (activeSessions.size >= MAX_SESSIONS) {
       this.reject("All online solo slots are busy. Try again shortly.");
       return;
@@ -92,6 +99,7 @@ export class SoloSession {
     try {
       const match = new LocalMatch(mode.map, {
         matchId: "solo-" + randomUUID(), singlePlayerTeam: TEAM_USA, survival: mode.survival,
+        survivalDifficulty: survivalDifficulty ?? undefined,
       });
       this.match = match;
       match.setupAi({ aiTeams: [TEAM_GERMANY], plans: { [TEAM_GERMANY]: mode.plan } });
@@ -118,6 +126,10 @@ export class SoloSession {
   handle(message: Request): void {
     const match = this.match;
     if (!match) return;
+    if (message.type === "survival_retreat") {
+      match.requestSurvivalRetreat(this.clientId);
+      return;
+    }
     if (message.type === "leave_match") {
       this.dispose();
       this.ws.close(1000, "Left solo match");

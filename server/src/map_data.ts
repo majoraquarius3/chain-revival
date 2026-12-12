@@ -44,6 +44,7 @@ export class MapData {
   readonly team1Spawns: Vec2i[];
   readonly team2Spawns: Vec2i[];
   readonly metadata: MapMetadata;
+  readonly labels = new Map<string, Vec2i>();
   readonly victoryPoints: Array<{
     x: number;
     y: number;
@@ -135,6 +136,13 @@ export class MapData {
           usPoints: Number(vp.us_points ?? 0),
           gmPoints: Number(vp.gm_points ?? 0),
         });
+      }
+    }
+    if (Array.isArray(raw.labels)) {
+      for (const label of raw.labels) {
+        if (!label || typeof label.text !== "string" || !Number.isInteger(label.x) ||
+            !Number.isInteger(label.y) || !map.isInBounds(label)) continue;
+        if (!map.labels.has(label.text)) map.labels.set(label.text, {x: label.x, y: label.y});
       }
     }
     const objects = raw.map_objects;

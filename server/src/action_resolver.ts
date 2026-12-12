@@ -83,6 +83,7 @@ export function executeMove(
   cmd: MoveCommandIntent,
   actingTeamId: number,
   deploymentLocked = false,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
@@ -97,7 +98,7 @@ export function executeMove(
   }
 
   if (cmd.scope === MOVE_SCOPE_SQUAD) {
-    return executeSquadMove(gameState, cmd, target, deploymentLocked);
+    return executeSquadMove(gameState, cmd, target, deploymentLocked, soldierIds);
   }
 
   if (deploymentLocked && !gameState.map.isDeploymentCell(actingTeamId, target)) {
@@ -139,11 +140,13 @@ function executeSquadMove(
   cmd: MoveCommandIntent,
   squadTarget: Vec2i,
   deploymentLocked: boolean,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   const now = gameState.clock.getTicksMsec();
   const orderable: SoldierState[] = [];
   const notices: string[] = [];
   for (const soldier of gameState.soldiersOnTeam(cmd.teamId)) {
+    if (soldierIds && !soldierIds.has(soldier.soldierId)) continue;
     const preview = resolveMoveOrder(soldier, cmd.movementMode, now);
     if (preview.rejected) {
       if (preview.message) {
@@ -527,10 +530,11 @@ function haltSoldierIfMoving(soldier: SoldierState, result: ActionResult): boole
 }
 
 /** Internal AI stop: cancel paths at each unit's current cell without re-forming the squad. */
-export function executeSquadHalt(gameState: GameState, teamId: number): ActionResult {
+export function executeSquadHalt(gameState: GameState, teamId: number, soldierIds?: ReadonlySet<number>): ActionResult {
   const result = emptyAction();
   const now = gameState.clock.getTicksMsec();
   for (const soldier of gameState.soldiersOnTeam(teamId)) {
+    if (soldierIds && !soldierIds.has(soldier.soldierId)) continue;
     if (!soldier.isDead && !soldier.isStunned(now)) haltSoldierIfMoving(soldier, result);
   }
   if (result.movementHalts.length === 0) return fail("No soldiers were moving.");
@@ -542,13 +546,14 @@ export function executeFace(
   gameState: GameState,
   cmd: FaceCommandIntent,
   actingTeamId: number,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
   }
   const now = gameState.clock.getTicksMsec();
   if (cmd.scope === MOVE_SCOPE_SQUAD) {
-    return executeFaceSquad(gameState, cmd, actingTeamId, now);
+    return executeFaceSquad(gameState, cmd, actingTeamId, now, soldierIds);
   }
   const soldier = gameState.getSoldier(actingTeamId, cmd.soldierId);
   if (soldier === null || soldier.isDead) {
@@ -577,10 +582,12 @@ function executeFaceSquad(
   cmd: FaceCommandIntent,
   actingTeamId: number,
   now: number,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   const result = emptyAction();
   let faced = 0;
   for (const soldier of gameState.soldiersOnTeam(actingTeamId)) {
+    if (soldierIds && !soldierIds.has(soldier.soldierId)) continue;
     if (soldier.isDead || soldier.isStunned(now)) {
       continue;
     }
@@ -689,6 +696,7 @@ export function executeFireAt(
   gameState: GameState,
   cmd: FireAtCommandIntent,
   actingTeamId: number,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
@@ -697,7 +705,7 @@ export function executeFireAt(
   const now = gameState.clock.getTicksMsec();
   const shooters =
     cmd.scope === MOVE_SCOPE_SQUAD
-      ? gameState.soldiersOnTeam(actingTeamId)
+      ? gameState.soldiersOnTeam(actingTeamId).filter(s => !soldierIds || soldierIds.has(s.soldierId))
       : [gameState.getSoldier(actingTeamId, cmd.soldierId)];
 
   const hasExplicitTarget = cmd.targetTeamId >= 0 && cmd.targetSoldierId > 0;
