@@ -101,51 +101,51 @@ func _ready() -> void:
 
 
 func _setup_http() -> void:
-	_http_fetch = HTTPRequest.new()
+	_http_fetch = SupabaseAuth.new_rest_request()
 	_http_fetch.request_completed.connect(_on_fetch_response)
 	add_child(_http_fetch)
 
-	_http_send = HTTPRequest.new()
+	_http_send = SupabaseAuth.new_rest_request()
 	_http_send.request_completed.connect(_on_send_response)
 	add_child(_http_send)
 
-	_http_channels = HTTPRequest.new()
+	_http_channels = SupabaseAuth.new_rest_request()
 	_http_channels.request_completed.connect(_on_channels_response)
 	add_child(_http_channels)
 
-	_http_whispers = HTTPRequest.new()
+	_http_whispers = SupabaseAuth.new_rest_request()
 	_http_whispers.request_completed.connect(_on_whispers_response)
 	add_child(_http_whispers)
 
-	_http_lookup = HTTPRequest.new()
+	_http_lookup = SupabaseAuth.new_rest_request()
 	_http_lookup.request_completed.connect(_on_lookup_response)
 	add_child(_http_lookup)
 
-	_http_batch_lookup = HTTPRequest.new()
+	_http_batch_lookup = SupabaseAuth.new_rest_request()
 	_http_batch_lookup.request_completed.connect(_on_batch_lookup_response)
 	add_child(_http_batch_lookup)
 
-	_http_players = HTTPRequest.new()
+	_http_players = SupabaseAuth.new_rest_request()
 	_http_players.request_completed.connect(_on_players_response)
 	add_child(_http_players)
 
-	_http_create_channel = HTTPRequest.new()
+	_http_create_channel = SupabaseAuth.new_rest_request()
 	_http_create_channel.request_completed.connect(_on_create_channel_response)
 	add_child(_http_create_channel)
 
-	_http_join_channel = HTTPRequest.new()
+	_http_join_channel = SupabaseAuth.new_rest_request()
 	_http_join_channel.request_completed.connect(_on_join_channel_response)
 	add_child(_http_join_channel)
 
-	_http_leave_channel = HTTPRequest.new()
+	_http_leave_channel = SupabaseAuth.new_rest_request()
 	_http_leave_channel.request_completed.connect(_on_leave_channel_response)
 	add_child(_http_leave_channel)
 
-	_http_list_channels = HTTPRequest.new()
+	_http_list_channels = SupabaseAuth.new_rest_request()
 	_http_list_channels.request_completed.connect(_on_list_channels_response)
 	add_child(_http_list_channels)
 
-	_http_delete_channel = HTTPRequest.new()
+	_http_delete_channel = SupabaseAuth.new_rest_request()
 	_http_delete_channel.request_completed.connect(_on_delete_channel_response)
 	add_child(_http_delete_channel)
 

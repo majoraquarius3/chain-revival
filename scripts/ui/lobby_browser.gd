@@ -153,7 +153,7 @@ func _join_linked_public_lobby() -> void:
 		_set_status("Leave or finish your current match before joining another lobby.", Color.ORANGE)
 		return
 
-	var lookup := HTTPRequest.new()
+	var lookup := SupabaseAuth.new_rest_request()
 	lookup.timeout = 6.0
 	lookup.max_redirects = 0
 	lookup.body_size_limit = 16384
@@ -203,7 +203,7 @@ func _generate_room_config(count: int) -> void:
 func _fetch_max_rooms() -> void:
 	if not SupabaseAuth.is_signed_in:
 		return
-	_http_settings = HTTPRequest.new()
+	_http_settings = SupabaseAuth.new_rest_request()
 	_http_settings.request_completed.connect(_on_settings_response)
 	add_child(_http_settings)
 	var url := "%s/rest/v1/site_settings?key=eq.max_rooms&select=value" % SupabaseAuth.SUPABASE_URL

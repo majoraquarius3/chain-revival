@@ -66,7 +66,9 @@ func list_lobbies() -> void:
 	if not _check_auth():
 		return
 	var url := "%s/rest/v1/lobbies?or=(status.eq.waiting,status.eq.in_progress)&order=room_number.asc.nullslast" % SupabaseAuth.SUPABASE_URL
-	_http_list.request(url, _bearer_headers(), HTTPClient.METHOD_GET)
+	var err := _http_list.request(url, _bearer_headers(), HTTPClient.METHOD_GET)
+	if err != OK and err != ERR_BUSY:
+		lobby_error.emit("Could not start the room list request: %s" % error_string(err))
 
 
 ## Create a new lobby. First deletes any existing lobbies by this host.
@@ -186,10 +188,16 @@ func fetch_chat_messages(_since_iso: String = "") -> void:
 # ─────────────────────────────────────────────────────────────────────────
 
 func _on_list_response(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+	if result != HTTPRequest.RESULT_SUCCESS:
+		lobby_error.emit("Could not read the room list (network error %d, HTTP %d). Try Refresh." % [result, response_code])
+		return
+	if response_code != 200:
 		lobby_error.emit("Failed to fetch lobbies (HTTP %d)" % response_code)
 		return
-	var parsed := _parse_body_array(body)
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Array:
+		lobby_error.emit("The server returned an invalid room list. Try Refresh.")
+		return
 	lobbies_listed.emit(parsed)
 
 
@@ -349,7 +357,7 @@ func _bearer_headers_prefer_return() -> PackedStringArray:
 
 
 func _make_http(callback: String) -> HTTPRequest:
-	var req := HTTPRequest.new()
+	var req := SupabaseAuth.new_rest_request()
 	req.request_completed.connect(Callable(self, callback))
 	add_child(req)
 	return req

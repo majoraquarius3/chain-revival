@@ -394,11 +394,19 @@ func _bearer_headers() -> PackedStringArray:
 	])
 
 
-func _make_http(callback: String) -> HTTPRequest:
+## The browser already decodes compressed responses. Godot must not attempt
+## to unzip the same JSON again when Supabase exposes Content-Encoding.
+static func new_rest_request() -> HTTPRequest:
 	var req := HTTPRequest.new()
 	if OS.has_feature("web"):
+		req.accept_gzip = false
 		req.timeout = 15.0
 		req.use_threads = false
+	return req
+
+
+func _make_http(callback: String) -> HTTPRequest:
+	var req := new_rest_request()
 	req.request_completed.connect(Callable(self, callback))
 	add_child(req)
 	return req
