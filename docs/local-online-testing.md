@@ -7,6 +7,11 @@
 3. Run the project in the Godot editor and choose **Survival - Online** or **1v1 vs AI - Online**. The editor uses
    `ws://127.0.0.1:3000` for these modes. Installed builds default to Fly.
    Human Multiplayer still follows the lobby you choose.
+4. In Survival, choose Normal (60 seconds), Hard (30 seconds), or A-town
+   (15 seconds). New fireteams deploy on that cadence even when earlier
+   squads are still fighting or were all wiped out. Watch the HUD for the
+   countdown and use Retreat to verify the debrief. Restart Node after
+   pulling server changes and rebuild the browser client from the same revision.
 
 For a different host or port, use `--server=ws://127.0.0.1:YOUR_PORT` or
 put the WebSocket URL on its own line in a local, git-ignored

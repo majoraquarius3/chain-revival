@@ -31,7 +31,7 @@ export function HowToPlay() {
       <GuideSection title="Start a match">
         <dl className="divide-y divide-cream/10 border-y border-cream/15">
           <Mode name="Tutorial">Learn how to select your soldiers, move, and give orders.</Mode>
-          <Mode name="Survival - Online">Hold Farm Fight for one wave in a private match on the server.</Mode>
+          <Mode name="Survival - Online">Defend the objective against recurring enemy fireteams. Choose Normal (one minute), Hard (30 seconds), or A-town (15 seconds) between waves. The run ends when your squad is wiped out or you retreat.</Mode>
           <Mode name="1v1 vs AI - Online">Choose this for a private, server-run match against one AI opponent rather than waiting for another player.</Mode>
           <Mode name="Play as Guest">Choose an online mode, then select Play as Guest when prompted. Guest multiplayer is invite-only; sign in to use public Game Rooms.</Mode>
           <Mode name="Multiplayer">Sign in and choose a room from the multiplayer browser to host or join a human match. Check <Link className="underline underline-offset-4 hover:text-cream" to="/live-games">Live Games</Link> for rooms with open seats.</Mode>

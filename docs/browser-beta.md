@@ -41,6 +41,10 @@ after a successful Web rebuild.
    **Launch Game**. Select Survival, 1v1 vs AI, or Multiplayer, then select
    **Play as Guest** in the sign-in prompt. Open a second tab for an invite-only
    Farm Fight match. Signed-in Multiplayer opens Game Rooms directly.
+   Survival reuses the original difficulty picker (Normal: 60s, Hard: 30s,
+   A-town: 15s). Watch the countdown and confirm a second four-soldier squad
+   deploys even if the first squad was cleared. Retreat should show the debrief.
+   Pull/rebuild the client and restart Node together to test recurring waves.
    The Vite dev server also proxies the bundle and socket to local Node.
 5. For account play, configure Node's usual Supabase credentials and sign in
    **inside the game**. The website and game sign-in screens use the same
