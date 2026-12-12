@@ -732,14 +732,19 @@ export function executeFireAt(
     if (!canAssignManualPriority(shooter, target, gameState, cmd.targetCell ?? target.gridPosition)) {
       continue;
     }
-    haltSoldierIfMoving(shooter, result);
+    const stoppedToAim = haltSoldierIfMoving(shooter, result);
+    const wasSustained = shooter.sustainedFire;
     if (canSpot(shooter, target, gameState)) {
       shooter.recordLastSeen(target.teamId, target.soldierId, now, target.gridPosition);
     }
     shooter.beginSustainedFire();
     shooter.fireControlState = FIRE_AT_WILL;
-    shooter.setEngagedTarget(target.teamId, target.soldierId);
-    beginFirePrep(gameState, shooter, combatRange(shooter.gridPosition, target.gridPosition));
+    const changedTarget = shooter.setEngagedTarget(target.teamId, target.soldierId);
+    // A squad order may repeat while only some members have eyes on the target.
+    // Do not postpone the shot of a stationary soldier already aiming at it.
+    if (changedTarget || !wasSustained || stoppedToAim || shooter.fireReadyAfterMsec <= 0) {
+      beginFirePrep(gameState, shooter, combatRange(shooter.gridPosition, target.gridPosition));
+    }
     applyFireAtFacing(shooter, result, target.gridPosition, cmd.aimWorld ?? null);
     pushTargetUpdate(result, shooter);
     engaged += 1;
