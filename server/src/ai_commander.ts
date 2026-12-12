@@ -461,6 +461,7 @@ export class AiCommander {
   private coverBoundMsec = -999999;
   private coverThreatCell = vec(-999, -999);
   private contactBoundActive = false;
+  private pressingObjective = false;
 
   // Dedup
   private lastMoveCell = vec(-999, -999);
@@ -480,7 +481,7 @@ export class AiCommander {
   // Snapshot (set per tick)
   private snapshot: AiBattlefieldSnapshot | null = null;
 
-  constructor(playerId: number, teamId: number, planId = PLAN_ATTACK_CENTER) {
+  constructor(playerId: number, teamId: number, planId = PLAN_ATTACK_CENTER, private readonly pressObjectiveWithoutContact = false) {
     this.playerId = playerId;
     this.teamId = teamId;
     this.planId = planId;
@@ -575,6 +576,13 @@ export class AiCommander {
     known: SoldierState[],
     reaction: SoldierState[],
   ): void {
+    // Finish a fallback advance out of already-settled cover unless suppressed.
+    // A brief sightline around a wall must not cancel the same move each tick.
+    if (this.pressingObjective) {
+      if (this.fireteamIsMoving(state) && !this.underSuppression(state)) return;
+      this.pressingObjective = false;
+    }
+
     switch (this.stateId) {
       case ST_PLAN:
         this.stateId = ST_MOVE;
@@ -727,8 +735,12 @@ export class AiCommander {
       threatDist >= CLOSE_RANGE_DIST &&
       this.hasCommandBudget()
     ) {
-      if (!this.tryBoundingOverwatch(state, findPath, submit, threats)) {
-        this.tryContactBoundForward(state, findPath, submit, threats);
+      if (
+        !this.tryBoundingOverwatch(state, findPath, submit, threats) &&
+        !this.tryContactBoundForward(state, findPath, submit, threats) &&
+        this.pressObjectiveWithoutContact && firePool.length === 0 && !this.underSuppression(state)
+      ) {
+        this.pressingObjective = this.moveTowardObjective(state, findPath, submit);
       }
     }
   }
@@ -737,21 +749,21 @@ export class AiCommander {
   // Movement commands
   // -------------------------------------------------------------------------
 
-  private moveTowardObjective(state: GameState, findPath: FindPathFn, submit: SubmitFn): void {
-    if (!this.currentObjective || !objValid(this.currentObjective)) return;
-    if (!this.hasCommandBudget()) return;
+  private moveTowardObjective(state: GameState, findPath: FindPathFn, submit: SubmitFn): boolean {
+    if (!this.currentObjective || !objValid(this.currentObjective)) return false;
+    if (!this.hasCommandBudget()) return false;
     if (this.hasStragglers(state)) {
       this.rallyStragglers(state, findPath, submit);
-      return;
+      return false;
     }
-    if (this.fireteamIsMoving(state)) return;
-    if (this.isHoldObjective() && this.defensivePostsReached(state)) return;
-    if (this.underSuppression(state)) return;
+    if (this.fireteamIsMoving(state)) return false;
+    if (this.isHoldObjective() && this.defensivePostsReached(state)) return false;
+    if (this.underSuppression(state)) return false;
 
     const lead = this.leadSoldier(state);
-    if (!lead) return;
+    if (!lead) return false;
     const objCell = this.currentObjective.cell;
-    if (!state.map.isWalkable(objCell)) return;
+    if (!state.map.isWalkable(objCell)) return false;
 
     const center = this.formationCenter(state);
     const known = this.snapshot ? this.snapshot.knownFor(this.playerId) : [];
@@ -759,7 +771,7 @@ export class AiCommander {
 
     let target = this.nextAdvanceCoverStand(state, center, objCell, enemyAnchor);
     if (target.x <= -900) target = objCell;
-    if (this.moveDedupBlocks(target, lead.gridPosition)) return;
+    if (this.moveDedupBlocks(target, lead.gridPosition)) return false;
 
     const mode = this.coverApproachMode(state);
     const success = this.submitMove(state, submit, lead.teamId, lead.soldierId, target, MOVE_SCOPE_SQUAD, mode);
@@ -768,6 +780,7 @@ export class AiCommander {
       this.settledInCover = false;
       this.contactBoundActive = false;
     }
+    return success;
   }
 
   private rallyStragglers(state: GameState, findPath: FindPathFn, submit: SubmitFn): boolean {
@@ -800,10 +813,7 @@ export class AiCommander {
 
   private haltFireteam(state: GameState, submit: SubmitFn): boolean {
     if (!this.hasCommandBudget() || !this.fireteamIsMoving(state)) return false;
-    const lead = this.leadSoldier(state);
-    if (!lead) return false;
-    // Halt is implemented as a move to current position (scope squad)
-    const success = this.submitMove(state, submit, lead.teamId, lead.soldierId, lead.gridPosition, MOVE_SCOPE_SQUAD, MOVEMENT_RUN);
+    const success = this.submitAi(submit, { type: "halt_command" });
     if (success) {
       this.contactBoundActive = false;
       this.clearMoveDedup();

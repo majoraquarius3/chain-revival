@@ -13,6 +13,7 @@ import type { GameState } from "./game_state";
 import { findPath } from "./pathfinder";
 import {
   executeMove,
+  executeSquadHalt,
   toMoveResultPayload,
   executeFace,
   executeFireAt,
@@ -45,6 +46,8 @@ export interface AiFrameworkOptions {
   aiTeams: number[];
   /** Plan ID per team (e.g. { 1: "attack_center", 2: "defend" }). */
   plans?: Record<number, string>;
+  /** Let Survival continue toward the objective if it runs out of forward cover. */
+  pressObjectiveWithoutContact?: boolean;
 }
 
 export class AiCommanderFramework {
@@ -70,7 +73,7 @@ export class AiCommanderFramework {
     for (const teamId of options.aiTeams) {
       const planId = options.plans?.[teamId] ?? (teamId === TEAM_GERMANY ? "defend" : "attack_center");
       const resolved = resolveToConcrete(planId, state.rng);
-      const commander = new AiCommander(teamId, teamId, resolved);
+      const commander = new AiCommander(teamId, teamId, resolved, options.pressObjectiveWithoutContact);
       this.commanders.set(teamId, commander);
     }
   }
@@ -203,6 +206,13 @@ export class AiCommanderFramework {
         const payload = toMoveResultPayload(state.matchId, intent.requestId, result);
         // Do not overwrite the player's command feedback with AI status text.
         this.publishMove({ ...payload, statusMessage: "" });
+        return { success: true };
+      }
+
+      case "halt_command": {
+        const result = executeSquadHalt(state, teamId);
+        if (!result.success) return { success: false };
+        this.publishMove(toMoveResultPayload(state.matchId, `ai-halt-${++this.moveSequence}`, result));
         return { success: true };
       }
 

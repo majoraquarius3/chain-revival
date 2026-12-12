@@ -696,7 +696,7 @@ export class LocalMatch {
   /** Enable AI for the specified teams. Call after match creation. */
   setupAi(options: AiFrameworkOptions): void {
     this.aiFramework = new AiCommanderFramework(payload => this.broadcast(payload));
-    this.aiFramework.setup(this.gameState, options);
+    this.aiFramework.setup(this.gameState, { ...options, pressObjectiveWithoutContact: this.survival });
   }
 
   handleGrenade(clientId: string, intent: GrenadeCommandIntent): void {

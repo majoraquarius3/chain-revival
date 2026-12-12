@@ -526,6 +526,18 @@ function haltSoldierIfMoving(soldier: SoldierState, result: ActionResult): boole
   return true;
 }
 
+/** Internal AI stop: cancel paths at each unit's current cell without re-forming the squad. */
+export function executeSquadHalt(gameState: GameState, teamId: number): ActionResult {
+  const result = emptyAction();
+  const now = gameState.clock.getTicksMsec();
+  for (const soldier of gameState.soldiersOnTeam(teamId)) {
+    if (!soldier.isDead && !soldier.isStunned(now)) haltSoldierIfMoving(soldier, result);
+  }
+  if (result.movementHalts.length === 0) return fail("No soldiers were moving.");
+  gameState.markPerceptionDirty();
+  return result;
+}
+
 export function executeFace(
   gameState: GameState,
   cmd: FaceCommandIntent,
