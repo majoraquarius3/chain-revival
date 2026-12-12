@@ -35,7 +35,7 @@ var _update_progress_label: Label
 var _sign_in_label: Label
 var _online_solo_buttons: VBoxContainer
 var _solo_buttons: Array[Button] = []
-var _guest_button: Button
+static var _resume_multiplayer_after_sign_in := false
 
 func _ready() -> void:
 	if JoinLink.duplicate_activation:
@@ -59,7 +59,6 @@ func _ready() -> void:
 		_apply_legacy_menu_visibility()
 	_add_auth_ui()
 	_add_online_solo_buttons()
-	_add_guest_button()
 	_hide_dev_tools_unless_signed_in()
 	_add_lan_button()
 	_add_dev_guest_button()
@@ -76,6 +75,10 @@ func _ready() -> void:
 		_layout_touch_menu()
 	if not OS.has_feature("web"):
 		_check_for_updates()
+	if _resume_multiplayer_after_sign_in:
+		_resume_multiplayer_after_sign_in = false
+		if SupabaseAuth.is_signed_in:
+			_on_multiplayer_pressed.call_deferred()
 
 
 ## Keep the offline simulation available for editor comparisons without
@@ -103,8 +106,6 @@ func _layout_touch_menu() -> void:
 	menu.add_child(grid)
 	menu.move_child(grid, _single_player_button.get_index())
 	var buttons: Array = []
-	if _guest_button != null:
-		buttons.append(_guest_button)
 	buttons.append(_multiplayer_button)
 	if _online_solo_buttons != null:
 		buttons.append_array(_online_solo_buttons.get_children())
@@ -153,53 +154,6 @@ func _add_online_solo_button(label_text: String, solo_mode: String, tooltip := "
 	button.pressed.connect(_on_online_solo_pressed.bind(solo_mode))
 	_online_solo_buttons.add_child(button)
 	_solo_buttons.append(button)
-
-
-func _add_guest_button() -> void:
-	if BuildConfig.is_survival_playtest() or DevGuestScript.is_enabled():
-		return
-	var menu := _multiplayer_button.get_parent()
-	_guest_button = Button.new()
-	_guest_button.text = "Play as Guest"
-	_guest_button.custom_minimum_size.y = 44.0
-	_guest_button.add_theme_font_size_override("font_size", 20)
-	_guest_button.pressed.connect(_on_guest_pressed)
-	menu.add_child(_guest_button)
-	menu.move_child(_guest_button, _multiplayer_button.get_index() + 1)
-
-
-func _on_guest_pressed() -> void:
-	if SupabaseAuth.is_banned:
-		_show_ban_notice()
-		return
-	_set_buttons_enabled(false)
-	var error := await NetworkClient.ensure_guest_session()
-	_set_buttons_enabled(true)
-	if not error.is_empty():
-		_show_online_error(error)
-		return
-	var dialog := AcceptDialog.new()
-	dialog.title = "Play as Guest"
-	dialog.dialog_text = "Playing as %s. Scores and progress are not saved." % NetworkClient.guest_display_name
-	dialog.get_ok_button().text = "Close"
-	_style_touch_dialog(dialog, [
-		dialog.add_button("Survival", true, "survival"),
-		dialog.add_button("1v1 vs AI", true, "bot_1v1"),
-		dialog.add_button("Multiplayer", true, "multiplayer"),
-	])
-	CocUiTheme.apply_to(dialog)
-	add_child(dialog)
-	dialog.custom_action.connect(func(mode: String):
-		dialog.hide()
-		dialog.queue_free()
-		if mode == "multiplayer":
-			_show_guest_multiplayer()
-		else:
-			_on_online_solo_pressed(mode, true)
-	)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered()
 
 
 func _show_guest_multiplayer() -> void:
@@ -317,9 +271,27 @@ func _on_online_solo_pressed(solo_mode: String, as_guest := false) -> void:
 
 
 func _show_solo_access_options(solo_mode: String) -> void:
+	var title := "Survival - Online" if solo_mode == "survival" else "1v1 vs AI - Online"
+	_show_online_access_options(
+		title, "Sign in with your account or play this match as a guest.",
+		_on_online_solo_pressed.bind(solo_mode, true),
+		_open_online_sign_in,
+	)
+
+
+func _open_online_sign_in() -> void:
+	get_tree().call_deferred("change_scene_to_file", AUTH_SCREEN_SCENE)
+
+
+func _open_multiplayer_sign_in() -> void:
+	_resume_multiplayer_after_sign_in = true
+	_open_online_sign_in()
+
+
+func _show_online_access_options(title: String, message: String, on_guest: Callable, on_sign_in: Callable) -> void:
 	var dialog := AcceptDialog.new()
-	dialog.title = "Survival - Online" if solo_mode == "survival" else "1v1 vs AI - Online"
-	dialog.dialog_text = "Sign in with your account or play this match as a guest."
+	dialog.title = title
+	dialog.dialog_text = message
 	dialog.get_ok_button().text = "Cancel"
 	_style_touch_dialog(dialog, [
 		dialog.add_button("Play as Guest", true, "guest"),
@@ -331,9 +303,9 @@ func _show_solo_access_options(solo_mode: String) -> void:
 		dialog.hide()
 		dialog.queue_free()
 		if action == "guest":
-			_on_online_solo_pressed(solo_mode, true)
+			on_guest.call_deferred()
 		elif action == "sign_in":
-			get_tree().call_deferred("change_scene_to_file", AUTH_SCREEN_SCENE)
+			on_sign_in.call_deferred()
 	)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
@@ -535,13 +507,20 @@ func _on_single_player_pressed() -> void:
 func _on_multiplayer_pressed() -> void:
 	if BuildConfig.is_survival_playtest():
 		return
-	if SupabaseAuth.is_signed_in:
+	if DevGuestScript.is_enabled():
+		_on_dev_guest_pressed()
+	elif SupabaseAuth.is_signed_in:
 		if SupabaseAuth.is_banned:
 			await _recheck_ban_and_proceed(LOBBY_BROWSER_SCENE)
 			return
 		get_tree().change_scene_to_file(LOBBY_BROWSER_SCENE)
 	else:
-		get_tree().change_scene_to_file(AUTH_SCREEN_SCENE)
+		_show_online_access_options(
+			"Multiplayer",
+			"Sign in for public Game Rooms, or play an invite-only 1v1 as a guest.",
+			_show_guest_multiplayer,
+			_open_multiplayer_sign_in,
+		)
 
 
 func _on_lan_multiplayer_pressed() -> void:
@@ -1123,8 +1102,6 @@ func _on_asset_anim_editor_pressed() -> void:
 func _set_buttons_enabled(enabled: bool) -> void:
 	_single_player_button.disabled = not enabled
 	_multiplayer_button.disabled = not enabled
-	if _guest_button != null:
-		_guest_button.disabled = not enabled
 	_offline_quick_button.disabled = not enabled
 	_offline_quick_ai_button.disabled = not enabled
 	_survival_mode_button.disabled = not enabled
@@ -1274,7 +1251,7 @@ func _show_first_launch_hint() -> void:
 	dlg.ok_button_text = "Got it"
 	dlg.min_size = Vector2(520, 280)
 	CocUiTheme.apply_to(dlg)
-	dlg.dialog_text = "Welcome, Commander!\n\nIf this is your first time, hit \"How to Play\" on the main menu for controls and tips.\n\nUse \"Play as Guest\" to try online modes without an account when guest play is enabled. Sign in for public multiplayer and saved stats.\n\nGood luck out there."
+	dlg.dialog_text = "Welcome, Commander!\n\nIf this is your first time, hit \"How to Play\" on the main menu for controls and tips.\n\nChoose an online mode, then select \"Play as Guest\" to try it without an account when guest play is enabled. Sign in for public multiplayer and saved stats.\n\nGood luck out there."
 	add_child(dlg)
 	dlg.popup_centered()
 	# Write the flag only after the user dismisses the dialog.

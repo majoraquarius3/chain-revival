@@ -33,7 +33,7 @@ export function HowToPlay() {
           <Mode name="Tutorial">Learn how to select your soldiers, move, and give orders.</Mode>
           <Mode name="Survival - Online">Hold Farm Fight for one wave in a private match on the server.</Mode>
           <Mode name="1v1 vs AI - Online">Choose this for a private, server-run match against one AI opponent rather than waiting for another player.</Mode>
-          <Mode name="Play as Guest">Try either online solo mode or join an invite-only Farm Fight match without an account when guest play is enabled.</Mode>
+          <Mode name="Play as Guest">Choose an online mode, then select Play as Guest when prompted. Guest multiplayer is invite-only; sign in to use public Game Rooms.</Mode>
           <Mode name="Multiplayer">Sign in and choose a room from the multiplayer browser to host or join a human match. Check <Link className="underline underline-offset-4 hover:text-cream" to="/live-games">Live Games</Link> for rooms with open seats.</Mode>
         </dl>
       </GuideSection>

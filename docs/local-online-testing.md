@@ -26,11 +26,11 @@ write real scores to that database. No deploy is required.
 Keep production off unless you choose to enable it. To try locally, set
 `$env:ALLOW_GUEST_PLAY = '1'` in the PowerShell window that runs Node, then
 restart the server. This does not require Supabase credentials or a migration.
-Open **Play as Guest** in Godot and choose **Survival**, **1v1 vs AI**, or
-**Multiplayer**. For multiplayer, run a second copy of the game against the
-same server: one player selects **Host**, the other selects **Join** and enters
-the invite code. Friends who already have an account can also choose
-**Play as Guest** for an invite match.
+While signed out, choose **Survival**, **1v1 vs AI**, or **Multiplayer** and
+then select **Play as Guest**. Signed-in Multiplayer opens the numbered Game
+Rooms directly, without invite codes. To test guest multiplayer, run a second
+signed-out copy against the same server: one player selects **Host**, the other
+selects **Join** and enters the invite code.
 
 Guest multiplayer is invite-only, one-on-one on Farm Fight, and does not show
 up in Live Games or affect either player's account stats, prestige, or
