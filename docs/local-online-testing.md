@@ -4,8 +4,7 @@
 2. From the repository's `server` directory, install dependencies with
    `npm ci` if needed. In PowerShell, set `$env:BIND_HOST = '127.0.0.1'`,
    then run `npm run dev`. The default port is 3000.
-3. Run the project in the Godot editor and choose **Survival - Online
-   (Preview)** or **1v1 vs AI - Online**. The editor uses
+3. Run the project in the Godot editor and choose **Survival - Online** or **1v1 vs AI - Online**. The editor uses
    `ws://127.0.0.1:3000` for these modes. Installed builds default to Fly.
    Human Multiplayer still follows the lobby you choose.
 

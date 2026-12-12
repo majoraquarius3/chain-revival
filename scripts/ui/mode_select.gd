@@ -137,7 +137,7 @@ func _add_online_solo_buttons() -> void:
 	vbox.add_child(_online_solo_buttons)
 	vbox.move_child(_online_solo_buttons, _single_player_button.get_index())
 	_add_online_solo_button(
-		"Survival - Online (Preview)", "survival",
+		"Survival - Online", "survival",
 		"One wave on the server. No difficulty picker or recurring waves yet.",
 	)
 	_add_online_solo_button("1v1 vs AI - Online", "bot_1v1")
@@ -318,7 +318,7 @@ func _on_online_solo_pressed(solo_mode: String, as_guest := false) -> void:
 
 func _show_solo_access_options(solo_mode: String) -> void:
 	var dialog := AcceptDialog.new()
-	dialog.title = "Survival - Online (Preview)" if solo_mode == "survival" else "1v1 vs AI - Online"
+	dialog.title = "Survival - Online" if solo_mode == "survival" else "1v1 vs AI - Online"
 	dialog.dialog_text = "Sign in with your account or play this match as a guest."
 	dialog.get_ok_button().text = "Cancel"
 	_style_touch_dialog(dialog, [
@@ -661,7 +661,7 @@ func _fill_how_to_play_page(page: VBoxContainer) -> void:
 		_howto_heading(page, "Survival Playtest")
 		_howto_body(page, "Hold the farm against enemy waves. The difficulty sets how often a new fireteam deploys.")
 	else:
-		_howto_heading(page, "Survival - Online (Preview)")
+		_howto_heading(page, "Survival - Online")
 		_howto_body(page, "Hold Farm Fight against one enemy wave in a private match on the server.")
 		_howto_heading(page, "1v1 vs AI - Online")
 		_howto_body(page, "Play a private match against the computer. Both online solo modes support guest play when enabled.")
