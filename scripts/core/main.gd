@@ -3117,7 +3117,6 @@ func _present_action_result(result: ActionResultClass, combat_tick: bool = false
 	elif result.refresh_views:
 		_ensure_active_selection_alive()
 		_refresh_all_views()
-		_refresh_command_bar()
 	elif combat_tick:
 		## Spotting + light UI at combat-scan cadence without full sync_from_state
 		## or duplicate hit% LOS work (_refresh_command_bar already fills hit%).
@@ -3465,7 +3464,12 @@ func _on_network_move_result(result: ActionResultClass, _request_id: String) -> 
 	_present_action_result(result)
 
 
-func _on_network_face_result(result: ActionResultClass, _request_id: String) -> void:
+func _on_network_face_result(result: ActionResultClass, request_id: String) -> void:
+	if request_id.begins_with("ai-"):
+		AuthoritativeSyncClass.apply_face_result(_game_state, result)
+		result.refresh_views = false
+		_present_action_result(result)
+		return
 	_apply_network_face_result(result)
 
 
@@ -3477,7 +3481,12 @@ func _on_network_fire_control_result(result: ActionResultClass, _request_id: Str
 	_apply_network_target_result(result)
 
 
-func _on_network_fire_at_result(result: ActionResultClass, _request_id: String) -> void:
+func _on_network_fire_at_result(result: ActionResultClass, request_id: String) -> void:
+	if request_id.begins_with("ai-"):
+		AuthoritativeSyncClass.apply_target_result(_game_state, result)
+		result.refresh_views = false
+		_present_action_result(result)
+		return
 	_apply_network_target_result(result)
 
 
@@ -3609,10 +3618,8 @@ func _on_network_visibility_update(payload: Dictionary) -> void:
 
 func _on_network_combat_shots(payload: Dictionary) -> void:
 	var result: ActionResultClass = AuthoritativeSyncClass.apply_combat_shots(_game_state, payload)
+	# The result already requests one roster refresh, including fog and the HUD.
 	_present_action_result(result)
-	_invalidate_fog_cache()
-	_refresh_enemy_spotting_visuals()
-	_refresh_command_bar()
 
 
 func _on_network_grenade_thrown(result: ActionResultClass) -> void:
@@ -3647,9 +3654,6 @@ func _on_network_grenade_thrown_result(result: ActionResultClass) -> void:
 func _on_network_grenade_explode(payload: Dictionary) -> void:
 	var result: ActionResultClass = AuthoritativeSyncClass.apply_grenade_explode(_game_state, payload)
 	_present_action_result(result)
-	_invalidate_fog_cache()
-	_refresh_enemy_spotting_visuals()
-	_refresh_command_bar()
 
 
 func _on_network_stun_recovered(payload: Dictionary) -> void:

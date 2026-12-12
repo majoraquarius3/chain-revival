@@ -87,6 +87,14 @@ var welcome_reconnected := false
 var client_id: String = ""
 var match_id: String = ""
 var last_snapshot: Dictionary = {}
+## Routine gameplay packets can be several kilobytes and arrive each frame.
+const ROUTINE_GAMEPLAY_MESSAGES := {
+	"movement_tick": true, "scenario_time": true, "vp_update": true,
+	"visibility_update": true, "target_sync": true, "combat_shots": true,
+	"move_result": true, "fire_at_result": true, "face_result": true,
+	"position_result": true, "fire_control_result": true,
+}
+var _trace_network := false
 var _pending_waits: Dictionary = {}
 var _request_seq := 0
 var _reconnecting := false
@@ -101,7 +109,9 @@ func _ready() -> void:
 	set_process(false)
 	## Allow LAN play via command-line: --server=ws://192.168.1.100:3000
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
-		if arg.begins_with("--server="):
+		if arg == "--trace-network":
+			_trace_network = true
+		elif arg.begins_with("--server="):
 			server_url = arg.substr(9)
 			server_url_overridden = true
 			GameLog.log_system("[NetworkClient] Server URL override: %s" % server_url)
@@ -669,11 +679,9 @@ func _receive_packets() -> void:
 			GameLog.log_system("[NetworkClient] Message is not valid JSON object.")
 			continue
 		var message := parsed as Dictionary
-		## movement_tick arrives up to 20 Hz. Dumping the payload stalls the game thread.
-		if str(message.get("type", "")) == "movement_tick":
-			_handle_message(message)
-			continue
-		GameLog.log_system("[NetworkClient] Received: %s" % text)
+		var packet_type := str(message.get("type", ""))
+		if _trace_network or not ROUTINE_GAMEPLAY_MESSAGES.has(packet_type) or message.get("success", true) == false:
+			GameLog.log_system("[NetworkClient] Received: %s" % text)
 		_handle_message(message)
 
 
