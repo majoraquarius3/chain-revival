@@ -49,38 +49,29 @@ export function buildSnapshot(
   const living = new Map<number, SoldierState[]>();
   const moving = new Map<number, boolean>();
 
+  const now = state.clock.getTicksMsec();
+  const teams = new Map<number, SoldierState[]>();
+  for (const soldier of state.soldiers) {
+    if (soldier.isDead) continue;
+    let roster = teams.get(soldier.teamId);
+    if (!roster) teams.set(soldier.teamId, roster = []);
+    roster.push(soldier);
+  }
+  const visibleByTeam = new Map(state.perception.visibilityPayload().map(side => [
+    side.teamId, side.visible
+      .map(ref => state.getSoldier(ref.teamId, ref.soldierId))
+      .filter((s): s is SoldierState => s !== null && !s.isDead),
+  ]));
+
   for (const pid of aiPlayerIds) {
     const commander = fireteams.get(pid);
     const teamId = commander?.teamId ?? pid;
-    const livingSoldiers: SoldierState[] = [];
-    let anyMoving = false;
-    for (const s of state.soldiersOnTeam(teamId)) {
-      if (s.isDead || s.isStunned(state.clock.getTicksMsec()) || (commander && !commander.owns(s.soldierId))) continue;
-      livingSoldiers.push(s);
-      if (s.isMoving) anyMoving = true;
-    }
-    living.set(pid, livingSoldiers);
-    moving.set(pid, anyMoving);
-
-    // Visible: from perception system
-    const visibleEnemies: SoldierState[] = [];
-    const visPayload = state.perception.visibilityPayload();
-    const teamVis = visPayload.find((v) => v.teamId === teamId);
-    if (teamVis) {
-      for (const ref of teamVis.visible) {
-        const enemy = state.getSoldier(ref.teamId, ref.soldierId);
-        if (enemy && !enemy.isDead) visibleEnemies.push(enemy);
-      }
-    }
-    visible.set(pid, visibleEnemies);
-
-    // Known: omniscient all living enemies
-    const enemyTeam = teamId === TEAM_USA ? TEAM_GERMANY : TEAM_USA;
-    const knownEnemies: SoldierState[] = [];
-    for (const s of state.soldiersOnTeam(enemyTeam)) {
-      if (!s.isDead) knownEnemies.push(s);
-    }
-    known.set(pid, knownEnemies);
+    const squad = (teams.get(teamId) ?? []).filter(soldier =>
+      (!commander || commander.owns(soldier.soldierId)) && !soldier.isStunned(now));
+    living.set(pid, squad);
+    moving.set(pid, squad.some(soldier => soldier.isMoving));
+    visible.set(pid, visibleByTeam.get(teamId) ?? []);
+    known.set(pid, teams.get(teamId === TEAM_USA ? TEAM_GERMANY : TEAM_USA) ?? []);
   }
 
   return {

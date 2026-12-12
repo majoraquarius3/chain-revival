@@ -50,6 +50,7 @@ import { resolveToConcrete } from "./ai_plan";
 const THINK_EVERY_N_TICKS = 4;
 /** Cap A* calls per tick across all AI. */
 const MAX_AI_PATHFINDS_PER_TICK = 8;
+const MAX_AI_THINKERS_PER_TICK = 2;
 /** LRU path memo capacity. */
 const PATH_MEMO_MAX = 96;
 
@@ -68,17 +69,22 @@ export type AiActionPayload = MoveResultPayload | FaceResultPayload | FireAtResu
 export class AiCommanderFramework {
   private commanders: Map<number, AiCommander> = new Map();
   private coordinator = new AiTeamCoordinator();
+  private nextThinkAt = new Map<number, number>();
   private tickCounter = 0;
   private actionSequence = 0;
   private enabled = true;
-  private pathfindsRemaining = 0;
+  private pathfindsRemaining = MAX_AI_PATHFINDS_PER_TICK;
   private pathMemo: Map<string, Vec2i[]> = new Map();
   private pathMemoOrder: string[] = [];
 
-  constructor(private readonly publishAction: (payload: AiActionPayload) => void) {}
+  constructor(
+    private readonly publishAction: (payload: AiActionPayload) => void,
+    private readonly findRoute: typeof findPath = findPath,
+  ) {}
 
   setup(state: GameState, options: AiFrameworkOptions): void {
     this.commanders.clear();
+    this.nextThinkAt.clear();
     this.coordinator.clear();
     this.tickCounter = 0;
     this.actionSequence = 0;
@@ -119,21 +125,26 @@ export class AiCommanderFramework {
 
     this.tickCounter += 1;
 
-    // Determine which commanders think this tick (staggered).
-    const thinkers: AiCommander[] = [];
-    let slot = 0;
+    // Run the oldest due commander first. A large set of waves spreads
+    // across ticks instead of causing several A* bursts on the same tick.
+    const due: AiCommander[] = [];
     for (const commander of this.commanders.values()) {
       if (commander.soldierIds && ![...commander.soldierIds].some(id =>
         state.getSoldier(commander.teamId, id)?.isDead === false)) {
         this.commanders.delete(commander.playerId);
+        this.nextThinkAt.delete(commander.playerId);
         this.coordinator.setClaim(commander.playerId, {x:-999,y:-999});
         continue;
       }
-      if ((this.tickCounter + slot) % THINK_EVERY_N_TICKS === 0) {
-        thinkers.push(commander);
+      const offset = (commander.playerId - 1) % THINK_EVERY_N_TICKS;
+      if (!this.nextThinkAt.has(commander.playerId)) {
+        this.nextThinkAt.set(commander.playerId, this.tickCounter + THINK_EVERY_N_TICKS - offset - 1);
       }
-      slot += 1;
+      if (this.nextThinkAt.get(commander.playerId)! <= this.tickCounter) due.push(commander);
     }
+    due.sort((a, b) => this.nextThinkAt.get(a.playerId)! - this.nextThinkAt.get(b.playerId)!);
+    const thinkers = due.slice(0, MAX_AI_THINKERS_PER_TICK);
+    for (const commander of thinkers) this.nextThinkAt.set(commander.playerId, this.tickCounter + THINK_EVERY_N_TICKS);
 
     if (thinkers.length === 0) {
       return;
@@ -189,10 +200,9 @@ export class AiCommanderFramework {
     }
     this.pathfindsRemaining -= 1;
 
-    const path = findPath(state.map, from, to);
-    if (path.length > 0) {
-      this.storePathMemo(key, path);
-    }
+    const path = this.findRoute(state.map, from, to);
+    // The match map is static; memoize a genuinely unreachable route too.
+    this.storePathMemo(key, path);
     return path;
   }
 
@@ -231,7 +241,14 @@ export class AiCommanderFramework {
           scope: Number(command.scope ?? 0),
           movementMode: Number(command.movementMode ?? 0),
         };
-        const result = executeMove(state, intent, teamId, false, soldierIds);
+        // Reserve enough search capacity for the entire order. A squad
+        // should not split because another wave used the last path slot.
+        const pathsNeeded = intent.scope === MOVE_SCOPE_SQUAD
+          ? state.soldiersOnTeam(teamId).filter(s => !s.isDead && (!soldierIds || soldierIds.has(s.soldierId))).length
+          : 1;
+        if (pathsNeeded > this.pathfindsRemaining) return { success: false };
+        const result = executeMove(state, intent, teamId, false, soldierIds,
+          (_map, from, to) => this.budgetedFindPath(state, from, to));
         if (result.moveOrders.length === 0) return { success: false };
         // Position ticks alone make an idle sprite slide. Send the accepted
         // path before its first movement tick, just like a human order.

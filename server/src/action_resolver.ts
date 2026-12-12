@@ -84,6 +84,7 @@ export function executeMove(
   actingTeamId: number,
   deploymentLocked = false,
   soldierIds?: ReadonlySet<number>,
+  pathfinder = findPath,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
@@ -98,7 +99,7 @@ export function executeMove(
   }
 
   if (cmd.scope === MOVE_SCOPE_SQUAD) {
-    return executeSquadMove(gameState, cmd, target, deploymentLocked, soldierIds);
+    return executeSquadMove(gameState, cmd, target, deploymentLocked, soldierIds, pathfinder);
   }
 
   if (deploymentLocked && !gameState.map.isDeploymentCell(actingTeamId, target)) {
@@ -123,7 +124,7 @@ export function executeMove(
 
   const result = emptyAction();
   standUpForLocomotion(soldier, resolved.mode, result);
-  if (!assignMovePath(gameState, soldier, target, resolved.mode, result)) {
+  if (!assignMovePath(gameState, soldier, target, resolved.mode, result, pathfinder)) {
     if (vecEq(target, soldier.gridPosition)) {
       return fail("Soldier is already at that tile.");
     }
@@ -140,7 +141,8 @@ function executeSquadMove(
   cmd: MoveCommandIntent,
   squadTarget: Vec2i,
   deploymentLocked: boolean,
-  soldierIds?: ReadonlySet<number>,
+  soldierIds: ReadonlySet<number> | undefined,
+  pathfinder: typeof findPath,
 ): ActionResult {
   const now = gameState.clock.getTicksMsec();
   const orderable: SoldierState[] = [];
@@ -197,7 +199,7 @@ function executeSquadMove(
       );
     }
     if (!assigned) {
-      assigned = assignMovePath(gameState, soldier, memberTarget, resolved.mode, result);
+      assigned = assignMovePath(gameState, soldier, memberTarget, resolved.mode, result, pathfinder);
       if (assigned && leadPath.length === 0 && result.moveOrders.length > 0) {
         const last = result.moveOrders[result.moveOrders.length - 1];
         if (last.soldierId === soldier.soldierId) {
@@ -305,6 +307,7 @@ function assignMovePath(
   target: Vec2i,
   mode: number,
   result: ActionResult,
+  pathfinder: typeof findPath,
 ): boolean {
   if (soldier.isDead) {
     return false;
@@ -316,7 +319,7 @@ function assignMovePath(
   if (alreadyHeadingTo(soldier, target)) {
     return false;
   }
-  const path = findPath(gameState.map, start, target);
+  const path = pathfinder(gameState.map, start, target);
   if (path.length < 2) {
     return false;
   }
