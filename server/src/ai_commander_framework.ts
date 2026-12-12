@@ -17,16 +17,20 @@ import {
   toMoveResultPayload,
   executeFace,
   executeFireAt,
-  executeFireControl,
   executePosition,
+  toFaceResultPayload,
+  toFireAtResultPayload,
+  toPositionResultPayload,
 } from "./action_resolver";
-import { executeGrenade } from "./grenade_system";
+import { executeGrenade, type GrenadeThrownPayload } from "./grenade_system";
 import {
-  TEAM_USA,
   TEAM_GERMANY,
   type Vec2i,
   type MoveCommandIntent,
   type MoveResultPayload,
+  type FaceResultPayload,
+  type FireAtResultPayload,
+  type PositionResultPayload,
   type FaceCommandIntent,
   type FireAtCommandIntent,
   type PositionCommandIntent,
@@ -50,23 +54,26 @@ export interface AiFrameworkOptions {
   pressObjectiveWithoutContact?: boolean;
 }
 
+export type AiActionPayload = MoveResultPayload | FaceResultPayload | FireAtResultPayload |
+  PositionResultPayload | GrenadeThrownPayload;
+
 export class AiCommanderFramework {
   private commanders: Map<number, AiCommander> = new Map();
   private coordinator = new AiTeamCoordinator();
   private tickCounter = 0;
-  private moveSequence = 0;
+  private actionSequence = 0;
   private enabled = true;
   private pathfindsRemaining = 0;
   private pathMemo: Map<string, Vec2i[]> = new Map();
   private pathMemoOrder: string[] = [];
 
-  constructor(private readonly publishMove: (payload: MoveResultPayload) => void) {}
+  constructor(private readonly publishAction: (payload: AiActionPayload) => void) {}
 
   setup(state: GameState, options: AiFrameworkOptions): void {
     this.commanders.clear();
     this.coordinator.clear();
     this.tickCounter = 0;
-    this.moveSequence = 0;
+    this.actionSequence = 0;
     this.pathMemo.clear();
     this.pathMemoOrder = [];
 
@@ -192,7 +199,7 @@ export class AiCommanderFramework {
         const intent: MoveCommandIntent = {
           type: "move_command",
           matchId: state.matchId,
-          requestId: `ai-move-${++this.moveSequence}`,
+          requestId: `ai-move-${++this.actionSequence}`,
           teamId: Number(command.teamId),
           soldierId: Number(command.soldierId),
           targetCell: command.targetCell as Vec2i,
@@ -205,14 +212,14 @@ export class AiCommanderFramework {
         // path before its first movement tick, just like a human order.
         const payload = toMoveResultPayload(state.matchId, intent.requestId, result);
         // Do not overwrite the player's command feedback with AI status text.
-        this.publishMove({ ...payload, statusMessage: "" });
+        this.publishAction({ ...payload, statusMessage: "" });
         return { success: true };
       }
 
       case "halt_command": {
         const result = executeSquadHalt(state, teamId);
         if (!result.success) return { success: false };
-        this.publishMove(toMoveResultPayload(state.matchId, `ai-halt-${++this.moveSequence}`, result));
+        this.publishAction(toMoveResultPayload(state.matchId, `ai-halt-${++this.actionSequence}`, result));
         return { success: true };
       }
 
@@ -220,7 +227,7 @@ export class AiCommanderFramework {
         const intent: FaceCommandIntent = {
           type: "face_command",
           matchId: state.matchId,
-          requestId: `ai-${teamId}-${Date.now()}`,
+          requestId: `ai-face-${++this.actionSequence}`,
           teamId: Number(command.teamId),
           soldierId: Number(command.soldierId),
           targetCell: command.targetCell as Vec2i,
@@ -228,14 +235,15 @@ export class AiCommanderFramework {
           aimWorld: null,
         };
         const result = executeFace(state, intent, teamId);
-        return { success: result.faceUpdates.length > 0 };
+        if (result.success) this.publishAction({ ...toFaceResultPayload(state.matchId, intent.requestId, result), statusMessage: "" });
+        return { success: result.success };
       }
 
       case "fire_at_command": {
         const intent: FireAtCommandIntent = {
           type: "fire_at_command",
           matchId: state.matchId,
-          requestId: `ai-${teamId}-${Date.now()}`,
+          requestId: `ai-fire-${++this.actionSequence}`,
           teamId: Number(command.teamId),
           soldierId: Number(command.soldierId),
           targetTeamId: Number(command.targetTeamId ?? -1),
@@ -244,6 +252,11 @@ export class AiCommanderFramework {
           targetCell: command.targetCell as Vec2i | undefined,
         };
         const result = executeFireAt(state, intent, teamId);
+        if (result.success) {
+          // Include stopped paths and facing immediately; a later shot or
+          // target snapshot cannot tell the client where to stop animating.
+          this.publishAction({ ...toFireAtResultPayload(state.matchId, intent.requestId, result), statusMessage: "", syncFireAtUi: false });
+        }
         return { success: result.targetUpdates.length > 0 };
       }
 
@@ -251,12 +264,13 @@ export class AiCommanderFramework {
         const intent: GrenadeCommandIntent = {
           type: "grenade_command",
           matchId: state.matchId,
-          requestId: `ai-${teamId}-${Date.now()}`,
+          requestId: `ai-position-${++this.actionSequence}`,
           teamId: Number(command.teamId),
           soldierId: Number(command.soldierId),
           targetCell: command.targetCell as Vec2i,
         };
         const result = executeGrenade(state, intent, teamId);
+        if (result.success) this.publishAction({ ...result, statusMessage: "" });
         return { success: result.success };
       }
 
@@ -264,12 +278,13 @@ export class AiCommanderFramework {
         const intent: PositionCommandIntent = {
           type: "position_command",
           matchId: state.matchId,
-          requestId: `ai-${teamId}-${Date.now()}`,
+          requestId: `ai-grenade-${++this.actionSequence}`,
           teamId: Number(command.teamId),
           soldierId: Number(command.soldierId),
           positionState: Number(command.positionState ?? 0),
         };
         const result = executePosition(state, intent, teamId);
+        if (result.success) this.publishAction({ ...toPositionResultPayload(state.matchId, intent.requestId, result), statusMessage: "" });
         return { success: result.success };
       }
 
