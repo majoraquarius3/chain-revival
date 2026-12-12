@@ -8,6 +8,9 @@ import type { GameState } from "./game_state";
 import type { SoldierState } from "./soldier_state";
 import { evaluateTargetCover } from "./los";
 import { GRENADE_THROW_RANGE } from "./grenade_system";
+import { combatRange, weaponFor } from "./hit_resolution";
+import { isAutoTargetValid } from "./perception";
+import { effectiveWeaponRange } from "./weapons";
 import {
   chebyshev,
   MATCH_ID,
@@ -669,7 +672,17 @@ export class AiCommander {
     const threat = this.selectBestThreat(state, threats);
     if (!threat) return;
 
-    const firePool = losTargets.length > 0 ? losTargets : [];
+    // The spotting ray can reveal enemies that still have no line of fire.
+    // Treat those as contact for cover and navigation, not as a reason to
+    // stop a Survival advance and keep issuing blocked Fire At orders.
+    const firePool = this.pressObjectiveWithoutContact
+      ? losTargets.filter(target => this.livingSoldiers(state).some(shooter => {
+        const weapon = weaponFor(shooter);
+        return shooter.ammoCurrent > 0 && weapon !== null &&
+          combatRange(shooter.gridPosition, target.gridPosition) <= effectiveWeaponRange(weapon) &&
+          isAutoTargetValid(shooter, target, state);
+      }))
+      : losTargets;
     const center = this.formationCenter(state);
     const threatCell = threat.gridPosition;
     const threatDist = manhattan(center, threatCell);
