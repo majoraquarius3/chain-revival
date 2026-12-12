@@ -6,7 +6,29 @@ opens the game at `/game/`; the normal website entry is `/play`. The client
 uses the origin that served the game, with HTTPS/WSS outside localhost. Don't
 serve the game bundle from a separate host. Touch controls are available in the same browser export.
 
-## Try locally
+## Automatic local Web builds on Windows
+
+Install the matching Godot Web export templates once. In PowerShell, from the
+repository root, start the watcher and leave the window open:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\dev-web.ps1
+```
+
+It finds your Godot editor or asks you to pick the EXE once. It builds into
+`build/web-local` when you pull or edit Godot files, maps, or assets. When it
+says **Web build ready**, hard-refresh the local game tab (Ctrl+Shift+R). A
+server-only or website-only change does not rebuild the Web bundle. Use
+`-Once` for a single build or `-GodotPath` to explicitly select an editor.
+
+In your existing local Node server PowerShell tab, set
+`$env:WEB_GAME_DIR = 'C:\GitHub\chain-revival\build\web-local'` before restarting
+Node (adjust the checkout path if needed). Keep `WEB_GAME_ENABLED=1` and your
+usual local settings. The watcher does not start or deploy a server. You only
+need to restart Node to change its settings or pick up server changes, not
+after a successful Web rebuild.
+
+## Try locally without the watcher
 
 1. Use the same Godot version as the Windows workflow (4.7.2). Install its export
    templates in Godot, then export **Web Desktop** to `build/web/index.html`.
