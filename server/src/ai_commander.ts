@@ -10,6 +10,7 @@ import { evaluateTargetCover } from "./los";
 import { GRENADE_THROW_RANGE } from "./grenade_system";
 import { combatRange, weaponFor } from "./hit_resolution";
 import { isAutoTargetValid } from "./perception";
+import { isStressPanicked } from "./stress_accuracy";
 import { effectiveWeaponRange } from "./weapons";
 import {
   chebyshev,
@@ -480,6 +481,7 @@ export class AiCommander {
   private lastFireKey = "";
   private lastFireMsec = -999999;
   private lastSuccessMsec = 0;
+  private nowMsec = 0;
 
   // Defensive posts
   private defensivePosts = new Map<number, Vec2i>();
@@ -515,6 +517,7 @@ export class AiCommander {
     snapshot: AiBattlefieldSnapshot | null = null,
   ): Vec2i {
     this.commandsThisTick = 0;
+    this.nowMsec = nowMsec;
     this.snapshot = snapshot ?? buildSnapshot(state, [this.playerId], new Map([[this.playerId, this]]));
 
     const livingN = this.livingSoldiers(state).length;
@@ -1184,12 +1187,21 @@ export class AiCommander {
 
   private tryFire(state: GameState, submit: SubmitFn, visible: SoldierState[]): void {
     if (visible.length === 0 || !this.hasCommandBudget()) return;
-    const threat = this.selectBestThreat(state, visible);
+    const ready = this.livingSoldiers(state).filter(soldier => !soldier.isMoving &&
+      !isStressPanicked(soldier.stress) && soldier.ammoCurrent > 0);
+    if (ready.length === 0) return;
+    const clear = visible.filter(target => ready.some(shooter => {
+      const weapon = weaponFor(shooter);
+      return weapon !== null && combatRange(shooter.gridPosition, target.gridPosition) <= effectiveWeaponRange(weapon) &&
+        isAutoTargetValid(shooter, target, state);
+    }));
+    const threat = this.selectBestThreat(state, clear);
     if (!threat) return;
     const lead = this.leadSoldier(state);
     if (!lead) return;
     const fireKey = `${threat.teamId}:${threat.soldierId}`;
-    if (this.fireteamAlreadyEngaging(state, threat)) {
+    if (ready.every(s => s.sustainedFire && s.engagedTargetTeamId === threat.teamId &&
+        s.engagedTargetSoldierId === threat.soldierId)) {
       this.currentTargetKey = fireKey;
       return;
     }
@@ -1415,19 +1427,6 @@ export class AiCommander {
     );
   }
 
-  private fireteamAlreadyEngaging(state: GameState, threat: SoldierState): boolean {
-    let engaged = 0;
-    let ready = 0;
-    for (const s of this.livingSoldiers(state)) {
-      if (s.ammoCurrent <= 0) continue;
-      ready++;
-      if (s.sustainedFire && s.engagedTargetTeamId === threat.teamId && s.engagedTargetSoldierId === threat.soldierId) {
-        engaged++;
-      }
-    }
-    return ready > 0 && engaged >= ready;
-  }
-
   private threatCellOrApproach(state: GameState, known: SoldierState[]): Vec2i {
     const threat = this.selectBestThreat(state, known);
     if (threat) return threat.gridPosition;
@@ -1501,7 +1500,7 @@ export class AiCommander {
   }
 
   private dedupExpired(stampMsec: number): boolean {
-    return stampMsec < 0 || Date.now() - stampMsec >= DEDUP_EXPIRE_MSEC;
+    return stampMsec < 0 || this.nowMsec - stampMsec >= DEDUP_EXPIRE_MSEC;
   }
 
   private clearMoveDedup(): void {
@@ -1511,7 +1510,7 @@ export class AiCommander {
 
   private noteMoveDedup(cell: Vec2i): void {
     this.lastMoveCell = { ...cell };
-    this.lastMoveMsec = Date.now();
+    this.lastMoveMsec = this.nowMsec;
   }
 
   private moveDedupBlocks(target: Vec2i, leadCell: Vec2i): boolean {
@@ -1555,7 +1554,7 @@ export class AiCommander {
     const result = submit(command);
     if (!result.success) return false;
     this.commandsThisTick++;
-    this.lastSuccessMsec = Date.now();
+    this.lastSuccessMsec = this.nowMsec;
     return true;
   }
 
@@ -1600,7 +1599,7 @@ export class AiCommander {
     });
     if (success) {
       this.lastFaceCell = { ...targetCell };
-      this.lastFaceMsec = Date.now();
+      this.lastFaceMsec = this.nowMsec;
     }
     return success;
   }

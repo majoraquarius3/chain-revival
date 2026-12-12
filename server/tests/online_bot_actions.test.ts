@@ -10,7 +10,7 @@ test("accepted bot commands publish authoritative poses, halts and throws", () =
   const bot = state.getSoldier(TEAM_GERMANY, 1)!;
   const human = state.getSoldier(TEAM_USA, 1)!;
   bot.gridPosition = vec(10, 10);
-  bot.facing = vec(0, 1);
+  bot.facing = vec(1, 0);
   human.gridPosition = vec(10, 12);
   const packets: AiActionPayload[] = [];
   const framework = new AiCommanderFramework(packet => packets.push(packet));
@@ -22,14 +22,28 @@ test("accepted bot commands publish authoritative poses, halts and throws", () =
   const face = packets.at(-1);
   assert.equal(face?.type, "face_result");
   assert.deepEqual(face.faceUpdates[0].facing, vec(0, 1));
+  assert.equal(command("face_command", { targetCell: human.gridPosition }).success, false, "already facing");
 
   assert.ok(command("move_command", { targetCell: vec(10, 11) }).success);
   assert.equal(bot.isMoving, true);
-  assert.ok(command("fire_at_command", { targetTeamId: TEAM_USA, targetSoldierId: human.soldierId }).success);
+  bot.moveAccumMsec = 70;
+  bot.stress = 50;
+  const aim = { targetTeamId: TEAM_USA, targetSoldierId: human.soldierId };
+  assert.equal(command("face_command", { targetCell: vec(11, 10) }).success, false);
+  assert.equal(command("fire_at_command", aim).success, false);
+  assert.equal(command("grenade_command", { targetCell: human.gridPosition }).success, false);
+  assert.equal(bot.isMoving, true);
+  assert.equal(bot.moveAccumMsec, 70, "contact must not restart the step");
+  assert.ok(command("halt_command", {}).success, "an intentional tactical stop is still available");
+  const halt = packets.at(-1);
+  assert.equal(halt?.type, "move_result");
+  assert.deepEqual(halt.movementHalts, [{ teamId: TEAM_GERMANY, soldierId: bot.soldierId, snapCell: vec(10, 10) }]);
+  assert.ok(command("fire_at_command", aim).success);
+  assert.equal(command("fire_at_command", aim).success, false, "leave the existing aim in progress");
   const fire = packets.at(-1);
   assert.equal(fire?.type, "fire_at_result");
   assert.equal(fire.syncFireAtUi, false);
-  assert.deepEqual(fire.movementHalts, [{ teamId: TEAM_GERMANY, soldierId: bot.soldierId, snapCell: vec(10, 10) }]);
+  assert.deepEqual(fire.movementHalts, []);
   assert.equal(fire.targetUpdates[0].engagedTargetSoldierId, human.soldierId);
   assert.equal(bot.isMoving, false);
 
@@ -45,7 +59,7 @@ test("accepted bot commands publish authoritative poses, halts and throws", () =
   assert.equal(thrown.grenadeCount, bot.grenadeCount);
   assert.equal(thrown.grenadeExplodeAtMsec, bot.grenadeExplodeAtMsec);
   assert.equal(command("grenade_command", { targetCell: human.gridPosition }).success, false);
-  assert.deepEqual(packets.map(p => p.type), ["face_result", "move_result", "fire_at_result", "position_result", "grenade_thrown"]);
+  assert.deepEqual(packets.map(p => p.type), ["face_result", "move_result", "move_result", "fire_at_result", "position_result", "grenade_thrown"]);
   assert.ok(packets.every(p => p.success && p.statusMessage === "" && p.matchId === state.matchId));
   assert.equal(new Set(packets.map(p => p.requestId)).size, packets.length);
 });

@@ -6,10 +6,16 @@
  * Port of AiCommanderFramework.gd.
  */
 
+import { towardWorldPoint } from "./facing";
+import { combatRange, weaponFor } from "./hit_resolution";
+import { isAutoTargetValid } from "./perception";
+import { isStressPanicked } from "./stress_accuracy";
+import { effectiveWeaponRange } from "./weapons";
 import { AiCommander } from "./ai_commander";
 import { AiTeamCoordinator } from "./ai_team_coordinator";
 import { buildSnapshot } from "./ai_commander";
 import type { GameState } from "./game_state";
+import type { SoldierState } from "./soldier_state";
 import { findPath } from "./pathfinder";
 import {
   executeMove,
@@ -25,6 +31,8 @@ import {
 import { executeGrenade, type GrenadeThrownPayload } from "./grenade_system";
 import {
   TEAM_GERMANY,
+  MOVE_SCOPE_SQUAD,
+  vecEq,
   type Vec2i,
   type MoveCommandIntent,
   type MoveResultPayload,
@@ -251,7 +259,12 @@ export class AiCommanderFramework {
           scope: Number(command.scope ?? 0),
           aimWorld: null,
         };
-        const result = executeFace(state, intent, teamId, soldierIds);
+        const eligible = this.stationaryParticipants(state, teamId, intent, soldierIds, soldier => {
+          const facing = towardWorldPoint(soldier.gridPosition, intent.targetCell, null);
+          return !vecEq(facing, soldier.facing) && (facing.x !== 0 || facing.y !== 0);
+        });
+        if (eligible.size === 0) return { success: false };
+        const result = executeFace(state, intent, teamId, eligible);
         if (result.success) this.publishAction({ ...toFaceResultPayload(state.matchId, intent.requestId, result), statusMessage: "" });
         return { success: result.success };
       }
@@ -268,10 +281,20 @@ export class AiCommanderFramework {
           scope: Number(command.scope ?? 0),
           targetCell: command.targetCell as Vec2i | undefined,
         };
-        const result = executeFireAt(state, intent, teamId, soldierIds);
+        const target = state.getSoldier(intent.targetTeamId, intent.targetSoldierId);
+        if (!target || target.isDead || target.teamId === teamId) return { success: false };
+        const eligible = this.stationaryParticipants(state, teamId, intent, soldierIds, soldier => {
+          if (soldier.ammoCurrent <= 0 || isStressPanicked(soldier.stress)) return false;
+          if (soldier.sustainedFire && soldier.engagedTargetTeamId === target.teamId &&
+              soldier.engagedTargetSoldierId === target.soldierId) return false;
+          const weapon = weaponFor(soldier);
+          return weapon !== null && combatRange(soldier.gridPosition, target.gridPosition) <= effectiveWeaponRange(weapon) &&
+            isAutoTargetValid(soldier, target, state);
+        });
+        if (eligible.size === 0) return { success: false };
+        const result = executeFireAt(state, intent, teamId, eligible);
         if (result.success) {
-          // Include stopped paths and facing immediately; a later shot or
-          // target snapshot cannot tell the client where to stop animating.
+          // Publish facing and target changes without touching the human order UI.
           this.publishAction({ ...toFireAtResultPayload(state.matchId, intent.requestId, result), statusMessage: "", syncFireAtUi: false });
         }
         return { success: result.targetUpdates.length > 0 };
@@ -286,6 +309,8 @@ export class AiCommanderFramework {
           soldierId: Number(command.soldierId),
           targetCell: command.targetCell as Vec2i,
         };
+        const thrower = state.getSoldier(teamId, intent.soldierId);
+        if (!thrower || thrower.isMoving || (soldierIds && !soldierIds.has(thrower.soldierId))) return { success: false };
         const result = executeGrenade(state, intent, teamId);
         if (result.success) this.publishAction({ ...result, statusMessage: "" });
         return { success: result.success };
@@ -309,4 +334,16 @@ export class AiCommanderFramework {
         return { success: false };
     }
   }
+  private stationaryParticipants(
+    state: GameState, teamId: number, intent: {scope: number; soldierId: number},
+    soldierIds: ReadonlySet<number> | undefined, allowed: (soldier: SoldierState) => boolean,
+  ): Set<number> {
+    const now = state.clock.getTicksMsec();
+    return new Set(state.soldiersOnTeam(teamId).filter(soldier =>
+      (intent.scope === MOVE_SCOPE_SQUAD || intent.soldierId === soldier.soldierId) &&
+      (!soldierIds || soldierIds.has(soldier.soldierId)) &&
+      !soldier.isMoving && !soldier.isDead && !soldier.isStunned(now) && allowed(soldier)
+    ).map(soldier => soldier.soldierId));
+  }
+
 }
