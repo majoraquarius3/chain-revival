@@ -17,6 +17,7 @@ var is_training: bool = false
 var match_length_sec: int = 0
 var is_regimental: bool = false
 var solo_mode: String = ""
+var _solo_survival_difficulty := ""
 var _solo_rejection: String = ""
 var guest_display_name := ""
 var _guest_token := ""
@@ -60,6 +61,7 @@ signal grenade_thrown_received(result: ActionResultClass)
 signal grenade_explode_received(payload: Dictionary)
 signal stun_recovered_received(payload: Dictionary)
 signal scenario_time_received(payload: Dictionary)
+signal survival_reinforcements_received(payload: Dictionary)
 signal vp_update_received(payload: Dictionary)
 signal deployment_ended_received
 signal match_ended_received(payload: Dictionary)
@@ -281,7 +283,7 @@ func connect_guest_room(room_request: String) -> String:
 	return "The server did not open the guest room."
 
 
-func start_solo_and_wait(mode: String, as_guest := false) -> String:
+func start_solo_and_wait(mode: String, as_guest := false, difficulty := "") -> String:
 	disconnect_from_server()
 	if as_guest:
 		var error := await ensure_guest_session()
@@ -289,6 +291,7 @@ func start_solo_and_wait(mode: String, as_guest := false) -> String:
 			return error
 		_using_guest = true
 	solo_mode = mode
+	_solo_survival_difficulty = difficulty
 	var endpoint := _match_endpoint()
 	if not await connect_and_wait():
 		if endpoint == DEFAULT_SERVER_URL:
@@ -301,6 +304,8 @@ func start_solo_and_wait(mode: String, as_guest := false) -> String:
 		if not _connected:
 			return "The server closed the solo session."
 		if match_ready_received and PlayerSides.has_assignment() and not last_snapshot.is_empty():
+			if not _solo_survival_difficulty.is_empty() and not last_snapshot.has("survival"):
+				return "This server does not support Survival waves yet. Update and restart the game server."
 			return ""
 		await get_tree().process_frame
 	if endpoint == DEFAULT_SERVER_URL:
@@ -518,6 +523,7 @@ func disconnect_from_server() -> void:
 	_reconnecting = false
 	_reconnect_attempts = 0
 	solo_mode = ""
+	_solo_survival_difficulty = ""
 	_using_guest = false
 	_guest_room_request = ""
 	guest_room_code = ""
@@ -628,6 +634,8 @@ func _send_hello() -> void:
 			hello["isModerator"] = true
 	if not solo_mode.is_empty():
 		hello["soloMode"] = solo_mode
+		if not _solo_survival_difficulty.is_empty():
+			hello["survivalDifficulty"] = _solo_survival_difficulty
 		send_json(hello)
 		return
 	if not _guest_room_request.is_empty():
@@ -742,6 +750,8 @@ func _handle_message(message: Dictionary) -> void:
 			grenade_explode_received.emit(message)
 		"stun_recovered":
 			stun_recovered_received.emit(message)
+		"survival_reinforcements":
+			survival_reinforcements_received.emit(message)
 		"scenario_time":
 			scenario_time_received.emit(message)
 		"vp_update":
@@ -939,6 +949,10 @@ func send_client_ready() -> void:
 		return
 	send_json({"type": "client_ready"})
 	GameLog.log_system("[NetworkClient] Sent client_ready to server.")
+
+
+func send_survival_retreat() -> void:
+	send_json({"type": "survival_retreat", "matchId": match_id})
 
 
 func send_leave_match() -> void:

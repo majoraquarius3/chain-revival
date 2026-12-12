@@ -9,6 +9,16 @@ const SurvivalModeControllerClass := preload("res://scripts/core/survival_mode_c
 var _emitted: bool = false
 
 
+static func protocol_name(diff: int) -> String:
+	match diff:
+		SurvivalModeControllerClass.Difficulty.HARD:
+			return "hard"
+		SurvivalModeControllerClass.Difficulty.A_TOWN:
+			return "a_town"
+		_:
+			return "normal"
+
+
 func _ready() -> void:
 	title = "Survival Difficulty"
 	dialog_hide_on_ok = true
@@ -66,6 +76,8 @@ func _add_choice_button(host: VBoxContainer, title: String, subtitle: String, di
 	var btn := Button.new()
 	btn.text = "%s  —  %s" % [title, subtitle]
 	btn.custom_minimum_size = Vector2(340, 28)
+	if TouchBrowser.is_active():
+		btn.custom_minimum_size.y = 48
 	btn.pressed.connect(func() -> void: _choose(diff))
 	host.add_child(btn)
 
@@ -74,8 +86,8 @@ func _choose(diff: int) -> void:
 	if _emitted:
 		return
 	_emitted = true
-	difficulty_chosen.emit(diff)
 	hide()
+	difficulty_chosen.emit(diff)
 
 
 func _on_canceled() -> void:

@@ -677,6 +677,12 @@ func set_vp_bar_data(vp_entries: Array) -> void:
 
 
 @warning_ignore("shadowed_variable_base_class")
+func set_survival_retreat() -> void:
+	var button := %RetreatButton as Button
+	button.text = "Retreat"
+	button.tooltip_text = "Retreat — end the scenario and concede the field."
+
+
 func set_survival_hud_visible(is_visible: bool) -> void:
 	var survival := %SurvivalHud as Control
 	if survival == null:

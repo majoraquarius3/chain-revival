@@ -64,6 +64,7 @@ const AuthoritativeSyncClass := preload("res://scripts/network/authoritative_syn
 var _return_to_editor_on_exit: bool = false
 var _command_dialog: CommandDialog = null
 var _assign_weapons_dialog: AssignWeaponsDialog = null
+var _online_survival_stats: Dictionary = {}
 var _online_survival_score := -1
 var _online_survival_wave := 0
 var _mission_debrief_dialog: MissionDebriefDialogClass = null
@@ -170,6 +171,7 @@ func _ready() -> void:
 	_load_map_data()
 	_init_session_from_spawns()
 	if GameModeManager.is_local_multiplayer() and not NetworkClient.last_snapshot.is_empty():
+		_online_survival_stats = NetworkClient.last_snapshot.get("survival", {})
 		AuthoritativeSyncClass.apply_snapshot(_game_state, NetworkClient.last_snapshot)
 		_invalidate_fog_cache()
 	_connect_command_bar()
@@ -198,8 +200,10 @@ func _ready() -> void:
 	):
 		_apply_survival_camera_rotation()
 		_center_camera_on_team_deployment(Team.USA)
-	if _is_survival_mode():
+	if _is_survival_mode() or not _online_survival_stats.is_empty():
 		_command_bar.set_survival_hud_visible(true)
+		if not _online_survival_stats.is_empty():
+			_command_bar.set_survival_retreat()
 	_sync_deployment_hud()
 	_refresh_ai_plan_hud()
 	_refresh_all_views()
@@ -221,7 +225,7 @@ func _ready() -> void:
 		_configure_tutorial_ge_commanders()
 		_setup_tutorial_overlay()
 		_command_bar.set_squad_row_enabled(false)
-	else:
+	elif _online_survival_stats.is_empty():
 		_ensure_command_dialog()
 	## Let the first heavy draw frames finish while the overlay still covers them.
 	_set_loading_status("Almost ready…")
@@ -235,7 +239,7 @@ func _ready() -> void:
 		call_deferred("_open_survival_difficulty_dialog")
 	elif _is_tutorial_mode():
 		call_deferred("_open_tutorial_welcome_dialog")
-	else:
+	elif _online_survival_stats.is_empty():
 		call_deferred("_open_command_dialog_for_deployment")
 
 
@@ -411,7 +415,7 @@ func _show_loading_overlay(message: String) -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.9, 0.93, 0.85, 1.0))
 	col.add_child(title)
-	if _is_survival_pending():
+	if _is_survival_pending() or (GameModeManager.is_local_multiplayer() and NetworkClient.solo_mode == "survival"):
 		var mode_title := Label.new()
 		mode_title.text = "Survival Mode: 1 v All"
 		mode_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1643,7 +1647,14 @@ func _refresh_scenario_hud() -> void:
 
 
 func _refresh_survival_hud() -> void:
-	if _command_bar == null or _game_state == null or not _is_survival_mode():
+	if _command_bar == null or _game_state == null:
+		return
+	if not _online_survival_stats.is_empty():
+		_command_bar.set_survival_stats(
+			int(_online_survival_stats.get("enemyFireteams", 1)),
+			-1.0 if _game_state.scenario_ended else float(_online_survival_stats.get("nextDeploySec", -1)),
+			int(_online_survival_stats.get("enemiesKilled", 0)),
+		)
 		return
 	if _survival_mode == null:
 		return
@@ -1731,6 +1742,9 @@ func _on_retreat_requested() -> void:
 	if _game_state == null or _game_state.scenario_ended or _game_state.is_deployment_phase():
 		return
 	if GameModeManager.is_local_multiplayer():
+		if not _online_survival_stats.is_empty():
+			NetworkClient.send_survival_retreat()
+			return
 		NetworkClient.send_leave_match()
 		if not NetworkClient.solo_mode.is_empty():
 			_on_mission_debrief_finished()
@@ -3507,6 +3521,8 @@ func _ensure_multiplayer_result_signals() -> void:
 		NetworkClient.grenade_explode_received.connect(_on_network_grenade_explode)
 	if not NetworkClient.stun_recovered_received.is_connected(_on_network_stun_recovered):
 		NetworkClient.stun_recovered_received.connect(_on_network_stun_recovered)
+	if not NetworkClient.survival_reinforcements_received.is_connected(_on_network_survival_reinforcements):
+		NetworkClient.survival_reinforcements_received.connect(_on_network_survival_reinforcements)
 	if not NetworkClient.scenario_time_received.is_connected(_on_network_scenario_time):
 		NetworkClient.scenario_time_received.connect(_on_network_scenario_time)
 	if not NetworkClient.vp_update_received.is_connected(_on_network_vp_update):
@@ -3650,6 +3666,40 @@ func _on_network_deployment_ended() -> void:
 		_on_timed_deployment_finished()
 
 
+func _on_network_survival_reinforcements(payload: Dictionary) -> void:
+	if _game_state == null or _online_survival_stats.is_empty():
+		return
+	var wave := int(payload.get("wave", 0))
+	var fireteam_id := wave + 1
+	if wave < 2 or _session.get_fireteam_by_id(fireteam_id) != null:
+		return
+	var ids: Array[int] = []
+	var cells: Array[Vector2i] = []
+	for raw in payload.get("soldiers", []):
+		if not raw is Dictionary or int(raw.get("teamId", 0)) != Team.GERMANY:
+			return
+		var slot := int(raw.get("soldierId", -1))
+		if slot <= 0 or ids.has(slot) or _game_state.get_soldier(Team.GERMANY, slot) != null:
+			return
+		var cell: Dictionary = raw.get("gridPosition", {})
+		ids.append(slot)
+		cells.append(Vector2i(int(cell.get("x", 0)), int(cell.get("y", 0))))
+	if ids.size() != Fireteam.SOLDIER_COUNT:
+		return
+	var fireteam := Fireteam.create_owned(fireteam_id, fireteam_id, Team.GERMANY, ids, cells)
+	_session.append_owned_fireteam(fireteam)
+	_game_state.rebuild_object_registry()
+	AuthoritativeSyncClass.apply_snapshot(_game_state, {"soldiers": payload.soldiers})
+	_game_state.rebuild_cell_occupancy()
+	_invalidate_fog_cache()
+	_spawn_soldier_views_for_fireteam(fireteam)
+	if _survival_announcement != null:
+		_survival_announcement.show_deployment_announcement()
+	var line := "Survival wave %d: German reinforcements inbound (%d soldiers)." % [wave, ids.size()]
+	GameLog.log_system("[Survival] %s" % line)
+	_command_bar.show_status(line)
+
+
 func _on_network_scenario_time(payload: Dictionary) -> void:
 	if _game_state == null:
 		return
@@ -3658,6 +3708,9 @@ func _on_network_scenario_time(payload: Dictionary) -> void:
 	if NetworkClient.solo_mode.is_empty() and not NetworkClient.is_guest_match():
 		RejoinStoreClass.touch()
 	_game_state.scenario_time_remaining_sec = float(payload.get("timeRemainingSec", 0.0))
+	if payload.has("survival"):
+		_online_survival_stats = payload.survival
+		_refresh_survival_hud()
 	if payload.has("usaKillPoints"):
 		_game_state.team_kill_points[Team.USA] = int(payload.get("usaKillPoints", 0))
 	if payload.has("germanyKillPoints"):
@@ -3744,6 +3797,9 @@ func _on_network_match_ended(payload: Dictionary) -> void:
 	_game_state.team_pp_earned[Team.GERMANY] = int(payload.get("germanyPPEarned", 0))
 	_online_survival_score = int(payload.get("survivalScore", -1))
 	_online_survival_wave = int(payload.get("survivalWave", 0))
+	if payload.has("survival"):
+		_online_survival_stats = payload.survival
+		_refresh_survival_hud()
 	_on_scenario_ended()
 
 

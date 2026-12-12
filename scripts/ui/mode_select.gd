@@ -1,6 +1,7 @@
 extends Control
 ## Startup screen: online modes, tutorial, and optional developer tools.
 
+const SurvivalDifficultyDialogClass := preload("res://scripts/ui/survival_difficulty_dialog.gd")
 const MAIN_SCENE := "res://scenes/main.tscn"
 const AUTH_SCREEN_SCENE := "res://scenes/auth_screen.tscn"
 const MATCH_SETUP_SCENE := "res://scenes/match_setup.tscn"
@@ -139,7 +140,7 @@ func _add_online_solo_buttons() -> void:
 	vbox.move_child(_online_solo_buttons, _single_player_button.get_index())
 	_add_online_solo_button(
 		"Survival - Online", "survival",
-		"One wave on the server. No difficulty picker or recurring waves yet.",
+		"Choose a difficulty and hold the objective against recurring waves.",
 	)
 	_add_online_solo_button("1v1 vs AI - Online", "bot_1v1")
 
@@ -259,8 +260,16 @@ func _on_online_solo_pressed(solo_mode: String, as_guest := false) -> void:
 		_show_solo_access_options(solo_mode)
 		return
 	_set_buttons_enabled(false)
+	var difficulty := ""
+	if solo_mode == "survival":
+		var picker := SurvivalDifficultyDialogClass.new()
+		add_child(picker)
+		picker.popup_centered()
+		var selected: int = await picker.difficulty_chosen
+		picker.queue_free()
+		difficulty = SurvivalDifficultyDialogClass.protocol_name(selected)
 	GameModeManager.set_mode(GameMode.LOCAL_MULTIPLAYER)
-	var error := await NetworkClient.start_solo_and_wait(solo_mode, as_guest)
+	var error := await NetworkClient.start_solo_and_wait(solo_mode, as_guest, difficulty)
 	if error.is_empty():
 		get_tree().change_scene_to_file(MAIN_SCENE)
 		return
@@ -641,7 +650,7 @@ func _fill_how_to_play_page(page: VBoxContainer) -> void:
 		_howto_body(page, "Hold the farm against enemy waves. The difficulty sets how often a new fireteam deploys.")
 	else:
 		_howto_heading(page, "Survival - Online")
-		_howto_body(page, "Hold Farm Fight against one enemy wave in a private match on the server.")
+		_howto_body(page, "Hold Farm Fight against recurring enemy waves. Choose Normal (60s), Hard (30s), or A-town (15s) between fireteams.")
 		_howto_heading(page, "1v1 vs AI - Online")
 		_howto_body(page, "Play a private match against the computer. Both online solo modes support guest play when enabled.")
 
