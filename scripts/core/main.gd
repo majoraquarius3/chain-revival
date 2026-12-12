@@ -192,9 +192,13 @@ func _ready() -> void:
 	_command_bar.start_chat_channel()
 	## Side default camera (FF: USA 90° / GE 270°) + center on that fireteam.
 	_apply_team_default_camera(_session.active_team_id)
-	if _is_survival_mode():
+	## Online Survival shares the starting view, not the legacy local wave controller.
+	if _is_survival_mode() or (
+		GameModeManager.is_local_multiplayer() and NetworkClient.solo_mode == "survival"
+	):
 		_apply_survival_camera_rotation()
 		_center_camera_on_team_deployment(Team.USA)
+	if _is_survival_mode():
 		_command_bar.set_survival_hud_visible(true)
 	_sync_deployment_hud()
 	_refresh_ai_plan_hud()
