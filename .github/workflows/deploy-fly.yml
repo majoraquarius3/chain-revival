@@ -1,0 +1,81 @@
+name: Build and deploy to Fly
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to production after the build passes (leave off to test only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  browser-beta:
+    uses: ./.github/workflows/build-web-beta.yml
+
+  verify-image:
+    needs: browser-beta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: chain-revival-web-beta
+          path: website/public/game
+      - name: Build and verify the production image locally
+        run: |
+          docker build -t chain-revival:verification .
+          container=$(docker run --rm --detach --network none --env WEB_GAME_ENABLED=1 chain-revival:verification)
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker exec "$container" sh -ec '
+            for path in /website/dist/index.html /app/dist/index.js \
+              /website/dist/game/index.html /website/dist/game/index.js \
+              /website/dist/game/index.pck /website/dist/game/index.wasm; do
+              test -s "$path"
+            done
+          '
+          docker exec "$container" node -e '
+            (async () => {
+              const url = "http://127.0.0.1:3000";
+              for (let i = 0; i < 30; i++) {
+                const response = await fetch(url + "/api/browser-game").catch(() => null);
+                if (response?.ok && (await response.json()).ready === true) {
+                  const game = await fetch(url + "/game/", { method: "HEAD" });
+                  if (game.ok && game.headers.get("content-type")?.startsWith("text/html")) return;
+                }
+                await new Promise(resolve => setTimeout(resolve, 500));
+              }
+              throw new Error("Browser game did not become ready in the production image");
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+          '
+
+  deploy-production:
+    if: ${{ inputs.deploy && github.repository == 'majoraquarius3/chain-revival' && github.ref == 'refs/heads/main' }}
+    needs: verify-image
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: chain-revival-production-fly
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: chain-revival-web-beta
+          path: website/public/game
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+      - name: Deploy to the existing Fly app
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Set FLY_API_TOKEN on the production GitHub environment first."
+            exit 1
+          fi
+          flyctl deploy --remote-only --app chain-revival-ax0q1g

@@ -1,0 +1,26 @@
+.git
+.godot
+assets
+docs
+scenes
+scripts
+tools
+_tmp_*
+*.zip
+*.exe
+*.pck
+export/
+icon.svg
+icon.svg.import
+export_presets.cfg
+project.godot
+server/node_modules
+server/dist
+server/tests
+website/node_modules
+website/dist
+
+# The optional prebuilt browser game pack ships with the website.
+!website/public/game/index.pck
+
+/build/

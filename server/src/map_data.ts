@@ -20,6 +20,13 @@ import {
 } from "./map_objects";
 import { type Vec2i, vec, vecKey } from "./types";
 
+export interface MapMetadata {
+  displayName: string;
+  description: string;
+  supportedTeamSizes: number[];
+  soldiersPerPlayer: number;
+}
+
 export interface TileGameplay {
   typeId: string;
   family: string;
@@ -36,7 +43,22 @@ export class MapData {
   readonly height: number;
   readonly team1Spawns: Vec2i[];
   readonly team2Spawns: Vec2i[];
+  readonly metadata: MapMetadata;
+  readonly labels = new Map<string, Vec2i>();
+  readonly victoryPoints: Array<{
+    x: number;
+    y: number;
+    holder: string;
+    initialHolder: string;
+    captureElapsedSec: number;
+    usPoints: number;
+    gmPoints: number;
+  }>;
   private readonly blocked = new Set<string>();
+  /** Matches Godot MapData.apply_terrain_gameplay. When false, terrain does not block. */
+  applyTerrainGameplay = true;
+  private readonly team1SpawnSet: Set<string>;
+  private readonly team2SpawnSet: Set<string>;
   private readonly tiles = new Map<string, TileGameplay>();
 
   constructor(
@@ -52,6 +74,10 @@ export class MapData {
     this.height = height;
     this.team1Spawns = team1Spawns;
     this.team2Spawns = team2Spawns;
+    this.team1SpawnSet = new Set(team1Spawns.map(vecKey));
+    this.team2SpawnSet = new Set(team2Spawns.map(vecKey));
+    this.metadata = { displayName: mapId, description: "", supportedTeamSizes: [1], soldiersPerPlayer: 4 };
+    this.victoryPoints = [];
     for (const cell of blockedTiles) {
       this.blocked.add(vecKey(cell));
     }
@@ -69,6 +95,9 @@ export class MapData {
   }
 
   static loadFromRepo(mapId: string): MapData {
+    if (!/^[a-zA-Z0-9_-]+$/.test(mapId)) {
+      throw new Error(`Invalid mapId: ${mapId.slice(0, 60)}`);
+    }
     const repoRoot = resolve(__dirname, "../..");
     const filePath = resolve(repoRoot, "maps", `${mapId}.json`);
     const raw = JSON.parse(readFileSync(filePath, "utf8")) as Record<string, unknown>;
@@ -78,6 +107,44 @@ export class MapData {
     const team1 = cellsFromJson(raw.team_1_spawn_points);
     const team2 = cellsFromJson(raw.team_2_spawn_points);
     const map = new MapData(mapId, width, height, blockedTiles, team1, team2);
+    map.applyTerrainGameplay = raw.apply_terrain_gameplay !== false;
+    // Parse metadata from map JSON.
+    const meta = raw.metadata;
+    if (typeof meta === "object" && meta !== null) {
+      const m = meta as Record<string, unknown>;
+      map.metadata.displayName = String(m.display_name ?? mapId);
+      map.metadata.description = String(m.description ?? "");
+      if (Array.isArray(m.supported_team_sizes)) {
+        map.metadata.supportedTeamSizes = m.supported_team_sizes.map(Number);
+      }
+      if (m.soldiers_per_player !== undefined) {
+        map.metadata.soldiersPerPlayer = Number(m.soldiers_per_player);
+      }
+    }
+    // Parse victory points from map JSON.
+    const vpRaw = raw.victory_points;
+    if (Array.isArray(vpRaw)) {
+      for (const entry of vpRaw) {
+        if (typeof entry !== "object" || entry === null) continue;
+        const vp = entry as Record<string, unknown>;
+        map.victoryPoints.push({
+          x: Number(vp.x ?? -999),
+          y: Number(vp.y ?? -999),
+          holder: String(vp.holder ?? vp.initial_holder ?? "Germany"),
+          initialHolder: String(vp.initial_holder ?? "Germany"),
+          captureElapsedSec: 0,
+          usPoints: Number(vp.us_points ?? 0),
+          gmPoints: Number(vp.gm_points ?? 0),
+        });
+      }
+    }
+    if (Array.isArray(raw.labels)) {
+      for (const label of raw.labels) {
+        if (!label || typeof label.text !== "string" || !Number.isInteger(label.x) ||
+            !Number.isInteger(label.y) || !map.isInBounds(label)) continue;
+        if (!map.labels.has(label.text)) map.labels.set(label.text, {x: label.x, y: label.y});
+      }
+    }
     const objects = raw.map_objects;
     if (Array.isArray(objects) && objects.length > 0) {
       for (const entry of objects) {
@@ -142,14 +209,27 @@ export class MapData {
   }
 
   isBlocked(cell: Vec2i): boolean {
+    // Same rules as scripts/map/map_data.gd is_blocked. CLIMB is impassable.
+    if (!this.applyTerrainGameplay) {
+      return false;
+    }
     if (!this.isInBounds(cell)) {
       return true;
     }
-    return this.blocked.has(vecKey(cell));
+    const terrain = this.terrainClass(cell);
+    if (terrain === TERRAIN_NO_PASS || terrain === TERRAIN_CLIMB) {
+      return true;
+    }
+    return this.obstructionHeight(cell) >= 1;
   }
 
   isWalkable(cell: Vec2i): boolean {
     return this.isInBounds(cell) && !this.isBlocked(cell);
+  }
+
+  isDeploymentCell(teamId: number, cell: Vec2i): boolean {
+    const set = teamId === 1 ? this.team1SpawnSet : this.team2SpawnSet;
+    return set.has(vecKey(cell));
   }
 
   hasObject(cell: Vec2i): boolean {

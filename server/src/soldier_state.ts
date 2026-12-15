@@ -3,7 +3,6 @@ import { GameRandom } from "./game_random";
 import { defaultRifleForTeam, getWeapon } from "./weapons";
 import {
   FIRE_AT_WILL,
-  MOVEMENT_CRAWL,
   MOVEMENT_RUN,
   POSITION_DOWN,
   POSITION_UP,
@@ -47,6 +46,9 @@ export class SoldierState {
   marksman = 0;
   stress = 0;
   receivedSuppressionThisTick = false;
+  grenadeCount = 5;
+  pendingGrenadeTarget: Vec2i = { x: -999, y: -999 };
+  grenadeExplodeAtMsec = 0;
   standOnStunRecovery = false;
   stanceAtDeath = POSITION_UP;
   deathSpriteFamily = "";
@@ -76,44 +78,6 @@ export class SoldierState {
     return nowMsec < this.stunnedUntilMsec;
   }
 
-  applyStun(nowMsec: number, durationSec = 4): void {
-    if (this.isDead) {
-      return;
-    }
-    this.stunnedUntilMsec = nowMsec + Math.trunc(Math.max(durationSec, 0) * 1000);
-    this.clearPath();
-    this.endSustainedFire();
-    this.resetFirePrep();
-  }
-
-  /** Shared authoritative hook for the later grenade phase. */
-  applyGrenadeStun(nowMsec: number, durationSec = 6): void {
-    if (this.isDead) {
-      return;
-    }
-    this.stunnedUntilMsec = nowMsec + Math.trunc(Math.max(durationSec, 0) * 1000);
-    this.positionState = POSITION_DOWN;
-    this.movementMode = MOVEMENT_CRAWL;
-    this.clearPendingPosition();
-    this.standOnStunRecovery = true;
-    this.clearPath();
-    this.endSustainedFire();
-    this.resetFirePrep();
-  }
-
-  recoverFromStunIfExpired(nowMsec: number): boolean {
-    if (this.isDead || this.isStunned(nowMsec) || !this.standOnStunRecovery) {
-      return false;
-    }
-    this.standOnStunRecovery = false;
-    if (this.positionState !== POSITION_DOWN) {
-      return false;
-    }
-    this.clearPendingPosition();
-    this.positionState = POSITION_UP;
-    return true;
-  }
-
   clearPendingPosition(): void {
     this.pendingPositionState = -1;
     this.pendingStanceUntilMsec = 0;
@@ -128,6 +92,15 @@ export class SoldierState {
   beginPendingStance(target: number, nowMsec: number, gateMsec: number): void {
     this.pendingPositionState = target;
     this.pendingStanceUntilMsec = nowMsec + gateMsec;
+  }
+
+  clearPendingGrenade(): void {
+    this.grenadeExplodeAtMsec = 0;
+    this.pendingGrenadeTarget = { x: -999, y: -999 };
+  }
+
+  hasPendingGrenade(): boolean {
+    return this.grenadeExplodeAtMsec > 0;
   }
 
   clearPath(): void {
@@ -208,7 +181,6 @@ export class SoldierState {
     this.clearPendingPosition();
     this.stunnedUntilMsec = 0;
     this.standOnStunRecovery = false;
-    this.receivedSuppressionThisTick = false;
     this.clearPath();
     this.endSustainedFire();
     this.resetFirePrep();
@@ -222,9 +194,22 @@ export class SoldierState {
     if (this.isDead) {
       return;
     }
+    let preservedAccum = 0;
+    if (
+      this.isMoving &&
+      path.length > 1 &&
+      this.pathIndex > 0 &&
+      this.pathIndex < this.currentPath.length &&
+      path[0].x === this.gridPosition.x &&
+      path[0].y === this.gridPosition.y &&
+      path[1].x === this.currentPath[this.pathIndex].x &&
+      path[1].y === this.currentPath[this.pathIndex].y
+    ) {
+      preservedAccum = this.moveAccumMsec;
+    }
     this.currentPath = path.map((cell) => ({ ...cell }));
     this.moveSpeedMult = speedMult;
-    this.moveAccumMsec = 0;
+    this.moveAccumMsec = preservedAccum;
     this.pathIndex = 1;
     this.isMoving = this.currentPath.length > 1;
     if (this.isMoving) {
@@ -258,11 +243,14 @@ export class SoldierState {
       ammoCurrent: this.ammoCurrent,
       fireReadyAfterMsec: this.fireReadyAfterMsec,
       lastShotMsec: this.lastShotMsec,
+      deathSpriteFamily: this.deathSpriteFamily,
+      stanceAtDeath: this.stanceAtDeath,
       stress: this.stress,
       stunnedUntilMsec: this.stunnedUntilMsec,
       standOnStunRecovery: this.standOnStunRecovery,
-      deathSpriteFamily: this.deathSpriteFamily,
-      stanceAtDeath: this.stanceAtDeath,
+      grenadeCount: this.grenadeCount,
+      grenadeExplodeAtMsec: this.grenadeExplodeAtMsec,
+      pendingGrenadeTarget: { ...this.pendingGrenadeTarget },
     };
   }
 }

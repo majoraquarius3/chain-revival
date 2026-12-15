@@ -5,14 +5,14 @@
 
 import { facingName, teamDisplayName, towardCell, towardWorldPoint } from "./facing";
 import type { GameState } from "./game_state";
-import { evaluate, LOS_BLOCKED } from "./los";
+import { cornerWatchFacing, evaluate, LOS_BLOCKED } from "./los";
 import { speedMultiplier, stepCostMsec } from "./movement_policy";
 import { beginFirePrep } from "./fire_prep";
 import { combatRange } from "./hit_resolution";
 import { canAssignManualPriority, canSpot } from "./perception";
+import { isStressPanicked, movementModifier } from "./stress_accuracy";
 import { findPath } from "./pathfinder";
 import type { SoldierState } from "./soldier_state";
-import { isPanicked, movementModifier } from "./stress_accuracy";
 import {
   FIRE_AT_WILL,
   FIRE_HOLD,
@@ -82,6 +82,9 @@ export function executeMove(
   gameState: GameState,
   cmd: MoveCommandIntent,
   actingTeamId: number,
+  deploymentLocked = false,
+  soldierIds?: ReadonlySet<number>,
+  pathfinder = findPath,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
@@ -96,7 +99,11 @@ export function executeMove(
   }
 
   if (cmd.scope === MOVE_SCOPE_SQUAD) {
-    return executeSquadMove(gameState, cmd, target);
+    return executeSquadMove(gameState, cmd, target, deploymentLocked, soldierIds, pathfinder);
+  }
+
+  if (deploymentLocked && !gameState.map.isDeploymentCell(actingTeamId, target)) {
+    return fail("Stay in the deployment zone until the countdown ends.");
   }
 
   const soldier = gameState.getSoldier(cmd.teamId, cmd.soldierId);
@@ -108,9 +115,16 @@ export function executeMove(
     return fail(resolved.message);
   }
 
+  if (alreadyHeadingTo(soldier, target)) {
+    return emptyAction(
+      true,
+      `Soldier ${cmd.soldierId} is already moving to (${target.x}, ${target.y})`,
+    );
+  }
+
   const result = emptyAction();
   standUpForLocomotion(soldier, resolved.mode, result);
-  if (!assignMovePath(gameState, soldier, target, resolved.mode, result)) {
+  if (!assignMovePath(gameState, soldier, target, resolved.mode, result, pathfinder)) {
     if (vecEq(target, soldier.gridPosition)) {
       return fail("Soldier is already at that tile.");
     }
@@ -126,11 +140,15 @@ function executeSquadMove(
   gameState: GameState,
   cmd: MoveCommandIntent,
   squadTarget: Vec2i,
+  deploymentLocked: boolean,
+  soldierIds: ReadonlySet<number> | undefined,
+  pathfinder: typeof findPath,
 ): ActionResult {
   const now = gameState.clock.getTicksMsec();
   const orderable: SoldierState[] = [];
   const notices: string[] = [];
   for (const soldier of gameState.soldiersOnTeam(cmd.teamId)) {
+    if (soldierIds && !soldierIds.has(soldier.soldierId)) continue;
     const preview = resolveMoveOrder(soldier, cmd.movementMode, now);
     if (preview.rejected) {
       if (preview.message) {
@@ -157,10 +175,17 @@ function executeSquadMove(
 
   for (const soldier of orderable) {
     const resolved = resolveMoveOrder(soldier, cmd.movementMode, now);
-    standUpForLocomotion(soldier, resolved.mode, result);
     const memberRef = formationRefs.get(soldier.soldierId) as Vec2i;
     const offset = vec(memberRef.x - anchorPos.x, memberRef.y - anchorPos.y);
     const memberTarget = squadRelativeCell(gameState, squadTarget, offset);
+    if (deploymentLocked && !gameState.map.isDeploymentCell(cmd.teamId, memberTarget)) {
+      continue;
+    }
+    if (alreadyHeadingTo(soldier, memberTarget)) {
+      ordered += 1;
+      continue;
+    }
+    standUpForLocomotion(soldier, resolved.mode, result);
     let assigned = false;
     if (leadPath.length > 0 && leadStart.x > -900) {
       assigned = assignTranslatedSquadPath(
@@ -174,7 +199,7 @@ function executeSquadMove(
       );
     }
     if (!assigned) {
-      assigned = assignMovePath(gameState, soldier, memberTarget, resolved.mode, result);
+      assigned = assignMovePath(gameState, soldier, memberTarget, resolved.mode, result, pathfinder);
       if (assigned && leadPath.length === 0 && result.moveOrders.length > 0) {
         const last = result.moveOrders[result.moveOrders.length - 1];
         if (last.soldierId === soldier.soldierId) {
@@ -282,6 +307,7 @@ function assignMovePath(
   target: Vec2i,
   mode: number,
   result: ActionResult,
+  pathfinder: typeof findPath,
 ): boolean {
   if (soldier.isDead) {
     return false;
@@ -290,7 +316,10 @@ function assignMovePath(
   if (vecEq(target, start) || !gameState.map.isWalkable(target)) {
     return false;
   }
-  const path = findPath(gameState.map, start, target);
+  if (alreadyHeadingTo(soldier, target)) {
+    return false;
+  }
+  const path = pathfinder(gameState.map, start, target);
   if (path.length < 2) {
     return false;
   }
@@ -299,19 +328,18 @@ function assignMovePath(
       return false;
     }
   }
-  if (soldier.isMoving) {
-    result.movementHalts.push({
-      teamId: soldier.teamId,
-      soldierId: soldier.soldierId,
-      snapCell: { ...soldier.gridPosition },
-    });
-    soldier.clearPath();
-  }
   soldier.movementMode = mode;
   const speedMult = speedMultiplier(mode) * movementModifier(soldier.stress);
   soldier.assignPath(path, speedMult);
   pushMoveOrder(result, soldier, path, speedMult);
   return true;
+}
+
+function alreadyHeadingTo(soldier: SoldierState, target: Vec2i): boolean {
+  if (!soldier.isMoving || soldier.currentPath.length === 0) {
+    return false;
+  }
+  return vecEq(soldier.currentPath[soldier.currentPath.length - 1], target);
 }
 
 function assignTranslatedSquadPath(
@@ -359,14 +387,6 @@ function assignTranslatedSquadPath(
   if (!vecEq(path[path.length - 1], memberTarget)) {
     return false;
   }
-  if (soldier.isMoving) {
-    result.movementHalts.push({
-      teamId: soldier.teamId,
-      soldierId: soldier.soldierId,
-      snapCell: { ...soldier.gridPosition },
-    });
-    soldier.clearPath();
-  }
   soldier.movementMode = mode;
   const speedMult = speedMultiplier(mode) * movementModifier(soldier.stress);
   soldier.assignPath(path, speedMult);
@@ -393,7 +413,7 @@ function advanceSoldier(
   result: ActionResult,
 ): void {
   if (soldier.currentPath.length < 2 || soldier.pathIndex <= 0) {
-    completeMove(soldier, result);
+    completeMove(gameState, soldier, result);
     return;
   }
   soldier.moveAccumMsec += tickMsec;
@@ -402,11 +422,11 @@ function advanceSoldier(
     const from = soldier.currentPath[soldier.pathIndex - 1];
     const to = soldier.currentPath[soldier.pathIndex];
     if (gameState.map.isBlocked(to)) {
-      completeMove(soldier, result);
+      completeMove(gameState, soldier, result);
       return;
     }
     if (chebyshev(from, to) > 1) {
-      completeMove(soldier, result);
+      completeMove(gameState, soldier, result);
       return;
     }
     const stepDelta = vec(to.x - from.x, to.y - from.y);
@@ -426,7 +446,7 @@ function advanceSoldier(
     gameState.markPerceptionDirty();
     soldier.pathIndex += 1;
     if (soldier.pathIndex >= soldier.currentPath.length) {
-      completeMove(soldier, result);
+      completeMove(gameState, soldier, result);
       return;
     }
     soldier.moveStepCostMsec = stepCostMsec(
@@ -437,11 +457,20 @@ function advanceSoldier(
   }
 }
 
-function completeMove(soldier: SoldierState, result: ActionResult): void {
+function completeMove(gameState: GameState, soldier: SoldierState, result: ActionResult): void {
   soldier.clearPath();
+  // Settling at a corner: look down the side of the building, not the run direction.
+  if (!soldier.isEngaged()) {
+    const watch = cornerWatchFacing(soldier.gridPosition, gameState.map);
+    if (watch !== null) {
+      soldier.facing = watch;
+      gameState.markPerceptionDirty();
+    }
+  }
   result.movementCompletions.push({
     teamId: soldier.teamId,
     soldierId: soldier.soldierId,
+    facing: { ...soldier.facing },
   });
 }
 
@@ -503,17 +532,31 @@ function haltSoldierIfMoving(soldier: SoldierState, result: ActionResult): boole
   return true;
 }
 
+/** Internal AI stop: cancel paths at each unit's current cell without re-forming the squad. */
+export function executeSquadHalt(gameState: GameState, teamId: number, soldierIds?: ReadonlySet<number>): ActionResult {
+  const result = emptyAction();
+  const now = gameState.clock.getTicksMsec();
+  for (const soldier of gameState.soldiersOnTeam(teamId)) {
+    if (soldierIds && !soldierIds.has(soldier.soldierId)) continue;
+    if (!soldier.isDead && !soldier.isStunned(now)) haltSoldierIfMoving(soldier, result);
+  }
+  if (result.movementHalts.length === 0) return fail("No soldiers were moving.");
+  gameState.markPerceptionDirty();
+  return result;
+}
+
 export function executeFace(
   gameState: GameState,
   cmd: FaceCommandIntent,
   actingTeamId: number,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
   }
   const now = gameState.clock.getTicksMsec();
   if (cmd.scope === MOVE_SCOPE_SQUAD) {
-    return executeFaceSquad(gameState, cmd, actingTeamId, now);
+    return executeFaceSquad(gameState, cmd, actingTeamId, now, soldierIds);
   }
   const soldier = gameState.getSoldier(actingTeamId, cmd.soldierId);
   if (soldier === null || soldier.isDead) {
@@ -542,10 +585,12 @@ function executeFaceSquad(
   cmd: FaceCommandIntent,
   actingTeamId: number,
   now: number,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   const result = emptyAction();
   let faced = 0;
   for (const soldier of gameState.soldiersOnTeam(actingTeamId)) {
+    if (soldierIds && !soldierIds.has(soldier.soldierId)) continue;
     if (soldier.isDead || soldier.isStunned(now)) {
       continue;
     }
@@ -654,6 +699,7 @@ export function executeFireAt(
   gameState: GameState,
   cmd: FireAtCommandIntent,
   actingTeamId: number,
+  soldierIds?: ReadonlySet<number>,
 ): ActionResult {
   if (cmd.teamId !== actingTeamId) {
     return fail("That soldier is not under your control.");
@@ -662,7 +708,7 @@ export function executeFireAt(
   const now = gameState.clock.getTicksMsec();
   const shooters =
     cmd.scope === MOVE_SCOPE_SQUAD
-      ? gameState.soldiersOnTeam(actingTeamId)
+      ? gameState.soldiersOnTeam(actingTeamId).filter(s => !soldierIds || soldierIds.has(s.soldierId))
       : [gameState.getSoldier(actingTeamId, cmd.soldierId)];
 
   const hasExplicitTarget = cmd.targetTeamId >= 0 && cmd.targetSoldierId > 0;
@@ -690,21 +736,26 @@ export function executeFireAt(
       firstNotice = firstNotice || "Soldier is stunned and cannot fire.";
       continue;
     }
-    if (isPanicked(shooter.stress)) {
+    if (isStressPanicked(shooter.stress)) {
       firstNotice = firstNotice || "Soldier is panicked and ignores the order.";
       continue;
     }
     if (!canAssignManualPriority(shooter, target, gameState, cmd.targetCell ?? target.gridPosition)) {
       continue;
     }
-    haltSoldierIfMoving(shooter, result);
+    const stoppedToAim = haltSoldierIfMoving(shooter, result);
+    const wasSustained = shooter.sustainedFire;
     if (canSpot(shooter, target, gameState)) {
       shooter.recordLastSeen(target.teamId, target.soldierId, now, target.gridPosition);
     }
     shooter.beginSustainedFire();
     shooter.fireControlState = FIRE_AT_WILL;
-    shooter.setEngagedTarget(target.teamId, target.soldierId);
-    beginFirePrep(gameState, shooter, combatRange(shooter.gridPosition, target.gridPosition));
+    const changedTarget = shooter.setEngagedTarget(target.teamId, target.soldierId);
+    // A squad order may repeat while only some members have eyes on the target.
+    // Do not postpone the shot of a stationary soldier already aiming at it.
+    if (changedTarget || !wasSustained || stoppedToAim || shooter.fireReadyAfterMsec <= 0) {
+      beginFirePrep(gameState, shooter, combatRange(shooter.gridPosition, target.gridPosition));
+    }
     applyFireAtFacing(shooter, result, target.gridPosition, cmd.aimWorld ?? null);
     pushTargetUpdate(result, shooter);
     engaged += 1;
@@ -767,10 +818,6 @@ function executeFireAtFaceOnly(
     }
     if (shooter.isStunned(now)) {
       firstNotice = firstNotice || "Soldier is stunned and cannot fire.";
-      continue;
-    }
-    if (isPanicked(shooter.stress)) {
-      firstNotice = firstNotice || "Soldier is panicked and ignores the order.";
       continue;
     }
     haltSoldierIfMoving(shooter, result);

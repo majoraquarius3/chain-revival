@@ -1,7 +1,7 @@
 {
 	"comment": "Gameplay tuning overrides. Loaded by GameplayPolicies on startup. Omit a key to keep the script default. Do not rebalance casually — these values match shipped CombatSystem behavior.",
 	"hit": {
-		"comment": "hit_scale TUNED for rifle≈9% at 11 tiles (OG HUD). open_ground_hit_mult TUNED +15% when not in cover. Fire cycle 5.0s. lethality TUNED 0.90 so hits ≈ remove soldiers until wound state lands (revert to 0.20 then).",
+		"comment": "hit_scale TUNED for rifle≈9% at 11 tiles (OG HUD). open_ground_hit_mult TUNED +15% when not in cover. Fire cycle 5.0s. lethality TUNED 0.60 - balanced for no wound state.",
 		"hit_scale": 0.060,
 		"aim_time": 1.0,
 		"range_epsilon": 0.25,
@@ -12,7 +12,7 @@
 		"shooter_prone_accuracy_mult": 1.15,
 		"target_prone_hit_mult": 0.55,
 		"moderate_cover_hit_mult": 0.5,
-		"lethality_multiplier": 0.9,
+		"lethality_multiplier": 0.6,
 		"auto_target_engaged_bonus": 10.0,
 		"auto_fire_scan_interval": 0.5,
 		"base_fire_cycle_sec": 5.0,
@@ -93,7 +93,8 @@
 		"suppression_bar": 0.6,
 		"suppression_smg": 2.0,
 		"suppression_default": 0.25,
-		"max_stress": 100.0
+		"max_stress": 100.0,
+		"sustained_fire_suppression_mult": 1.5
 	},
 	"movement": {
 		"comment": "Speeds TUNED. Type/Move multipliers TUNED so walking/running on open ground is easier to hit. Angle sine on RUN and WALK. approach_hit_bonus when heading toward the shooter.",

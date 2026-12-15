@@ -8,6 +8,7 @@ const GameStateClass := preload("res://scripts/core/game_state.gd")
 const PositionStateClass := preload("res://scripts/enums/position_state.gd")
 const FireControlStateClass := preload("res://scripts/enums/fire_control_state.gd")
 const CombatShotResultClass := preload("res://scripts/combat/combat_shot_result.gd")
+const CombatGrenadeResultClass := preload("res://scripts/combat/combat_grenade_result.gd")
 
 ## team_id -> Dictionary of "team:soldier" -> true (authoritative enemy visibility)
 static var team_visible: Dictionary = {}
@@ -110,16 +111,6 @@ static func apply_snapshot(game_state: GameStateClass, snapshot: Dictionary) -> 
 			)
 		if entry.has("lastShotMsec") or entry.has("last_shot_msec"):
 			soldier.last_shot_msec = int(entry.get("lastShotMsec", entry.get("last_shot_msec", 0)))
-		if entry.has("stress"):
-			soldier.stress = float(entry.get("stress", 0.0))
-		if entry.has("stunnedUntilMsec") or entry.has("stunned_until_msec"):
-			soldier.stunned_until_msec = int(
-				entry.get("stunnedUntilMsec", entry.get("stunned_until_msec", 0))
-			)
-		if entry.has("standOnStunRecovery") or entry.has("stand_on_stun_recovery"):
-			soldier.stand_on_stun_recovery = bool(
-				entry.get("standOnStunRecovery", entry.get("stand_on_stun_recovery", false))
-			)
 		if entry.has("deathSpriteFamily") or entry.has("death_sprite_family"):
 			soldier.death_sprite_family = str(
 				entry.get("deathSpriteFamily", entry.get("death_sprite_family", ""))
@@ -128,6 +119,38 @@ static func apply_snapshot(game_state: GameStateClass, snapshot: Dictionary) -> 
 			soldier.stance_at_death = int(
 				entry.get("stanceAtDeath", entry.get("stance_at_death", soldier.position_state))
 			)
+		if entry.has("stress"):
+			soldier.stress = float(entry.get("stress", 0.0))
+		_apply_grenade_state(soldier, entry)
+		if entry.has("stunnedUntilMsec") or entry.has("stunned_until_msec"):
+			soldier.stunned_until_msec = int(entry.get("stunnedUntilMsec", entry.get("stunned_until_msec")))
+		if entry.has("standOnStunRecovery") or entry.has("stand_on_stun_recovery"):
+			soldier.stand_on_stun_recovery = bool(entry.get("standOnStunRecovery", entry.get("stand_on_stun_recovery")))
+
+
+static func _apply_grenade_state(soldier: SoldierState, entry: Dictionary) -> void:
+	if entry.has("grenadeCount") or entry.has("grenade_count"):
+		soldier.grenade_count = int(entry.get("grenadeCount", entry.get("grenade_count")))
+	if entry.has("grenadeExplodeAtMsec") or entry.has("grenade_explode_at_msec"):
+		var fuse := int(entry.get("grenadeExplodeAtMsec", entry.get("grenade_explode_at_msec")))
+		if fuse <= 0:
+			soldier.clear_pending_grenade()
+		else:
+			soldier.grenade_explode_at_msec = fuse
+			soldier.pending_grenade_target = _cell(entry.get(
+				"pendingGrenadeTarget", entry.get("targetCell", entry.get("target_cell", {}))
+			))
+
+
+static func apply_grenade_throw(game_state: GameStateClass, result: ActionResultClass) -> void:
+	if game_state == null or not result.success:
+		return
+	for order in result.throw_orders:
+		var soldier: SoldierState = game_state.get_soldier(int(order.team_id), int(order.soldier_id))
+		if soldier != null:
+			_apply_grenade_state(soldier, order)
+			soldier.end_sustained_fire()
+			soldier.reset_fire_prep()
 
 
 static func apply_combat_shots(game_state: GameStateClass, payload: Dictionary) -> ActionResultClass:
@@ -155,6 +178,9 @@ static func apply_combat_shots(game_state: GameStateClass, payload: Dictionary) 
 				raw.get("fireReadyAfterMsec", raw.get("fire_ready_after_msec", shooter.fire_ready_after_msec))
 			)
 		var target: SoldierState = game_state.get_soldier(shot.target_team_id, shot.target_id)
+		## Apply authoritative stress from suppression.
+		if target != null and not target.is_dead and (raw.has("targetStress") or raw.has("target_stress")):
+			target.stress = float(raw.get("targetStress", raw.get("target_stress", target.stress)))
 		if shot.killed and target != null and not target.is_dead:
 			target.stance_at_death = int(
 				raw.get("stanceAtDeath", raw.get("stance_at_death", target.position_state))
@@ -167,50 +193,106 @@ static func apply_combat_shots(game_state: GameStateClass, payload: Dictionary) 
 	return result
 
 
-static func apply_combat_status(game_state: GameStateClass, payload: Dictionary) -> void:
-	if game_state == null:
-		return
+static func apply_grenade_explode(game_state: GameStateClass, payload: Dictionary) -> ActionResultClass:
 	apply_sim_time(payload)
-	for raw in payload.get("updates", []):
+	var result := ActionResultClass.new()
+	result.success = true
+	result.refresh_views = true
+
+	var explosion_cell := _cell(payload.get("explosionCell", payload.get("explosion_cell", {})))
+	var thrower: SoldierState = game_state.get_soldier(
+		int(payload.get("throwerTeamId", payload.get("thrower_team_id", -1))),
+		int(payload.get("throwerId", payload.get("thrower_id", -1)))
+	)
+	if thrower != null:
+		thrower.clear_pending_grenade()
+
+	## Process kills.
+	for raw in payload.get("killed", []):
 		if not raw is Dictionary:
 			continue
-		var update: Dictionary = raw
-		var soldier: SoldierState = game_state.get_soldier(
-			int(update.get("teamId", update.get("team_id", -1))),
-			int(update.get("soldierId", update.get("soldier_id", -1))),
-		)
-		if soldier == null:
+		var team_id := int(raw.get("teamId", raw.get("team_id", -1)))
+		var soldier_id := int(raw.get("soldierId", raw.get("soldier_id", -1)))
+		var soldier: SoldierState = game_state.get_soldier(team_id, soldier_id)
+		if soldier != null and not soldier.is_dead:
+			soldier.mark_killed()
+			_clear_engagements_on_dead(game_state, soldier)
+
+	## Process stuns.
+	for raw in payload.get("stunned", []):
+		if not raw is Dictionary:
 			continue
-		soldier.stress = float(update.get("stress", soldier.stress))
-		soldier.received_suppression_this_tick = bool(
-			update.get("receivedSuppression", update.get("received_suppression", false))
+		var team_id := int(raw.get("teamId", raw.get("team_id", -1)))
+		var soldier_id := int(raw.get("soldierId", raw.get("soldier_id", -1)))
+		var duration_sec := float(raw.get("durationSec", raw.get("duration_sec", 6.0)))
+		var soldier: SoldierState = game_state.get_soldier(team_id, soldier_id)
+		if soldier != null and not soldier.is_dead:
+			soldier.apply_grenade_stun(duration_sec, true)
+			if raw.has("stunnedUntilMsec"):
+				soldier.stunned_until_msec = int(raw.stunnedUntilMsec)
+
+	## Build a grenade result for presentation.
+	var grenade_result := CombatGrenadeResultClass.new() if _has_grenade_result_class() else null
+	if grenade_result != null:
+		grenade_result.thrower_team_id = int(
+			payload.get("throwerTeamId", payload.get("thrower_team_id", -1))
 		)
-		soldier.stunned_until_msec = int(
-			update.get("stunnedUntilMsec", update.get("stunned_until_msec", soldier.stunned_until_msec))
+		grenade_result.thrower_id = int(
+			payload.get("throwerId", payload.get("thrower_id", -1))
 		)
-		soldier.stand_on_stun_recovery = bool(
-			update.get("standOnStunRecovery", update.get("stand_on_stun_recovery", soldier.stand_on_stun_recovery))
+		grenade_result.explosion_cell = explosion_cell
+		grenade_result.blast_radius = float(
+			payload.get("blastRadius", payload.get("blast_radius", 2.0))
 		)
-		soldier.position_state = int(
-			update.get("positionState", update.get("position_state", soldier.position_state))
-		)
-		soldier.movement_mode = int(
-			update.get("movementMode", update.get("movement_mode", soldier.movement_mode))
-		)
-		soldier.engaged_target_team_id = int(
-			update.get("engagedTargetTeamId", update.get("engaged_target_team_id", soldier.engaged_target_team_id))
-		)
-		soldier.engaged_target_soldier_id = int(
-			update.get("engagedTargetSoldierId", update.get("engaged_target_soldier_id", soldier.engaged_target_soldier_id))
-		)
-		soldier.sustained_fire = bool(
-			update.get("sustainedFire", update.get("sustained_fire", soldier.sustained_fire))
-		)
-		if bool(update.get("isStunned", update.get("is_stunned", false))):
-			soldier.clear_pending_position()
-			soldier.reset_fire_prep()
-		if not bool(update.get("isMoving", update.get("is_moving", soldier.is_moving))):
-			soldier.clear_path()
+		for raw in payload.get("killed", []):
+			if raw is Dictionary:
+				grenade_result.killed.append({
+					"team_id": int(raw.get("teamId", raw.get("team_id", -1))),
+					"soldier_id": int(raw.get("soldierId", raw.get("soldier_id", -1))),
+				})
+		for raw in payload.get("stunned", []):
+			if raw is Dictionary:
+				grenade_result.stunned.append({
+					"team_id": int(raw.get("teamId", raw.get("team_id", -1))),
+					"soldier_id": int(raw.get("soldierId", raw.get("soldier_id", -1))),
+					"duration_sec": float(raw.get("durationSec", raw.get("duration_sec", 6.0))),
+				})
+		for msg in payload.get("messages", []):
+			grenade_result.messages.append(str(msg))
+		result.grenade_explosions.append(grenade_result)
+	return result
+
+
+static func apply_stun_recovered(game_state: GameStateClass, payload: Dictionary) -> ActionResultClass:
+	apply_sim_time(payload)
+	var result := ActionResultClass.new()
+	result.success = true
+	if game_state == null:
+		return result
+	for raw in payload.get("soldiers", []):
+		if not raw is Dictionary:
+			continue
+		var team_id := int(raw.get("teamId", -1))
+		var soldier_id := int(raw.get("soldierId", -1))
+		var soldier: SoldierState = game_state.get_soldier(team_id, soldier_id)
+		if soldier == null or soldier.is_dead:
+			continue
+		var recovered_stance := int(raw.get("positionState", PositionStateClass.UP))
+		if soldier.position_state != recovered_stance:
+			result.stance_transition_orders.append({
+				"team_id": team_id, "soldier_id": soldier_id, "target_position_state": recovered_stance,
+			})
+		soldier.stunned_until_msec = 0
+		soldier.stand_on_stun_recovery = false
+		soldier.clear_pending_position()
+		soldier.position_state = recovered_stance
+		soldier.movement_mode = int(raw.get("movementMode", MovementMode.RUN))
+		result.refresh_views = true
+	return result
+
+
+static func _has_grenade_result_class() -> bool:
+	return ClassDB.class_exists("CombatGrenadeResult") or ResourceLoader.exists("res://scripts/combat/combat_grenade_result.gd")
 
 
 static func _clear_engagements_on_dead(game_state: GameStateClass, dead: SoldierState) -> void:
@@ -249,7 +331,9 @@ static func combat_shot_from_payload(raw: Dictionary) -> CombatShotResultClass:
 	shot.target_id = int(raw.get("targetId", raw.get("target_id", 1)))
 	shot.corner_peek = bool(raw.get("cornerPeek", raw.get("corner_peek", false)))
 	shot.peek_side = int(raw.get("peekSide", raw.get("peek_side", 0)))
-	shot.corner_cell = _cell(raw.get("cornerCell", raw.get("corner_cell", {})))
+	shot.corner_cell = _cell(raw.get("cornerCell", raw.get("corner_cell", Vector2i(-999, -999))))
+	shot.corner_peek_from = _cell(raw.get("cornerPeekFrom", Vector2i(-999, -999)))
+	shot.corner_peek_to = _cell(raw.get("cornerPeekTo", Vector2i(-999, -999)))
 	shot.hit_final = float(raw.get("hitFinal", raw.get("hit_final", 0.0)))
 	shot.kill_chance = float(raw.get("killChance", raw.get("kill_chance", 0.0)))
 	return shot
@@ -432,6 +516,11 @@ static func apply_movement_tick(game_state: GameStateClass, payload: Dictionary)
 		var soldier: SoldierState = game_state.get_soldier(team_id, soldier_id)
 		if soldier != null:
 			soldier.clear_path()
+			## Server may turn the soldier on arrival (corner watch facing).
+			if done.has("facing"):
+				var facing := _cell(done.get("facing", {}))
+				if facing != Vector2i.ZERO:
+					soldier.facing_direction = FacingDirection.from_step(facing)
 		result.movement_completions.append({
 			"team_id": team_id,
 			"soldier_id": soldier_id,

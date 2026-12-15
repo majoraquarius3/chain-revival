@@ -5,6 +5,7 @@ extends Node2D
 ## Does NOT mutate SoldierState. Authoritative movement advances on simulation ticks;
 ## this node only lerps toward the current sim cell / next path cell.
 
+@warning_ignore("shadowed_global_identifier")
 const UsSoldierSpriteFrames := preload("res://scripts/soldiers/us_soldier_sprite_frames.gd")
 const AiSectorObjectivesClass := preload("res://scripts/ai/ai_sector_objectives.gd")
 
@@ -24,6 +25,7 @@ const OG_SPRITE_SCALE := Vector2(1.6, 1.6)
 ## Prone/crawl art is already drawn lying down — do NOT squash Y (that flattened
 ## sprites and made roster markers look like dashes).
 
+@warning_ignore("unused_signal")
 signal movement_step_reached(team_id: int, soldier_id: int, tile: Vector2i, step_delta: Vector2i)
 signal movement_finished(team_id: int, soldier_id: int)
 ## Fired once when configured release frame is reached (presentation → gameplay hook).
@@ -46,6 +48,7 @@ var _move_target_world: Vector2 = Vector2.ZERO
 var _is_moving: bool = false
 ## Last ordered destination — ignore sim catch-up once the visual has arrived.
 var _settled_path_end: Vector2i = Vector2i(-999, -999)
+const _look_ahead_threshold: float = 30.0
 var _previous_grid_pos: Vector2i = Vector2i.ZERO
 var _is_dead: bool = false
 var _speed_multiplier: float = 1.0
@@ -84,6 +87,8 @@ var _idle_peek_side: int = CoverSystem.PeekSide.NONE
 var _played_idle_peek_side: int = CoverSystem.PeekSide.NONE
 ## Cover-relative corner cell for lean offset (OG BehindCorner geometry).
 var _cover_corner_cell: Vector2i = Vector2i(-999, -999)
+## Lean currently applied to the sprite and overhead markers (not the node position).
+var _lean_visual_offset: Vector2 = Vector2.ZERO
 ## Mirrored movement mode for corner lean run-factor (0.7 while Running).
 var _presentation_movement_mode: int = MovementMode.RUN
 var _fire_visual_shot_logged: bool = false
@@ -111,6 +116,13 @@ var _stance_transition_world_direction: String = "n"
 ## Presentation-only standing fidget (OG: rare oneshot, then back to held pose A).
 var _idle_fidget_active: bool = false
 var _idle_fidget_semantic: String = ""
+## Corner scan (OG): seconds until the next peek-around while hugging a corner (-1 = off).
+var _corner_scan_wait_sec: float = -1.0
+var _corner_scan_active: bool = false
+const CORNER_SCAN_MIN_SEC := 3.0
+const CORNER_SCAN_MAX_SEC := 7.0
+## Scan peek (PKA, frames A-P) frame L: crouched and leaned out past the corner, gun down.
+const CORNER_LOOKOUT_FRAME := 11
 var _idle_rng := RandomNumberGenerator.new()
 ## Seconds remaining until next fidget roll (−1 = inactive). Ticked in _process.
 var _idle_wait_remaining_sec: float = -1.0
@@ -223,10 +235,10 @@ func _configure_name_label_node() -> void:
 
 
 ## Map soldier_id (1–4) or roster index (0–3) → texture slot 0–3 (1–4 marks).
-static func roster_marker_index(soldier_id: int) -> int:
-	if soldier_id >= 1 and soldier_id <= 4:
-		return soldier_id - 1
-	return clampi(soldier_id, 0, 3)
+static func roster_marker_index(sid: int) -> int:
+	if sid >= 1 and sid <= 4:
+		return sid - 1
+	return clampi(sid, 0, 3)
 
 
 
@@ -286,6 +298,15 @@ func _should_maintain_fire_aim_hold() -> bool:
 	return _aim_hold_should_persist_without_state()
 
 
+## Engaged (or inside the disengage grace) regardless of the current corner phase.
+func _still_engaged_for_aim() -> bool:
+	if _presentation_engaged:
+		return true
+	if _aim_hold_last_target_team_id < 0 or _aim_hold_last_target_soldier_id <= 0:
+		return false
+	return _aim_hold_should_persist_without_state()
+
+
 func _aim_hold_should_persist_without_state() -> bool:
 	if _presentation_fire_control != FireControlState.FIRE_AT_WILL:
 		return false
@@ -313,7 +334,13 @@ func _maybe_request_exposed_prone_after_shot() -> bool:
 		return false
 	if _applied_position_state == PositionState.DOWN or _fire_return_prone:
 		return false
-	if _fire_peek_side != CoverSystem.PeekSide.NONE or _corner_peek_side != CoverSystem.PeekSide.NONE:
+	## _finish_fire clears the fire/corner peek before calling this, so also check the
+	## tile's corner eligibility: a soldier at a corner is in cover, not exposed.
+	if (
+		_fire_peek_side != CoverSystem.PeekSide.NONE
+		or _corner_peek_side != CoverSystem.PeekSide.NONE
+		or _idle_peek_side != CoverSystem.PeekSide.NONE
+	):
 		return false
 	if _is_standing_covered_vs_threat():
 		return false
@@ -476,12 +503,13 @@ func sync_from_state(
 		_refresh_id_marker(state)
 		return
 	elif _is_moving:
-		## Presentation settle only (sim already stopped). Snap — never block aim hold
-		## across camera rotates when world projection jumps.
-		_path.clear()
-		_path_index = 0
-		_is_moving = false
-		_set_world_position_from_cell(state.grid_position)
+		## Sim dropped the path (blocked step or cancel). Stop the run in place.
+		## Snap only when the sprite is already on the authoritative cell.
+		var cell_world := IsometricGrid.grid_to_world(state.grid_position)
+		var on_cell := position.distance_to(cell_world) <= 2.0
+		stop_movement()
+		if on_cell:
+			_set_world_position_from_cell(state.grid_position)
 	else:
 		_set_world_position_from_cell_if_needed(state.grid_position)
 	_facing_from_cell = state.grid_position
@@ -500,7 +528,23 @@ func sync_from_state(
 
 func _set_world_position_from_cell(cell: Vector2i) -> void:
 	_facing_from_cell = cell
-	position = IsometricGrid.grid_to_world(cell) + _corner_lean_world_offset()
+	position = IsometricGrid.grid_to_world(cell)
+	_apply_lean_visual()
+
+
+## Lean moves the sprite and overhead markers only. The node stays on its tile so the
+## parent's Y-sort keeps walls in front when the lean points toward the camera.
+func _apply_lean_visual() -> void:
+	if _anim == null:
+		return
+	var offset := Vector2.ZERO if _is_moving else _corner_lean_world_offset()
+	var delta := offset - _lean_visual_offset
+	_lean_visual_offset = offset
+	_anim.position = offset
+	if _id_marker != null:
+		_id_marker.position += delta
+	if _name_label != null:
+		_name_label.position += delta
 
 
 func _corner_lean_world_offset() -> Vector2:
@@ -562,7 +606,8 @@ func _refresh_corner_lean_offset() -> void:
 	## Keep lean applied after phase/frame changes without snapping the grid cell.
 	if _is_moving and _has_active_chase():
 		return
-	position = IsometricGrid.grid_to_world(_facing_from_cell) + _corner_lean_world_offset()
+	position = IsometricGrid.grid_to_world(_facing_from_cell)
+	_apply_lean_visual()
 
 
 func _refresh_id_marker(state: SoldierState) -> void:
@@ -579,7 +624,7 @@ func _refresh_id_marker(state: SoldierState) -> void:
 		if _name_label == null:
 			return
 		_name_label.text = _id_label_text
-		_name_label.position = Vector2(-64.0, label_y - 8.0)
+		_name_label.position = Vector2(-64.0, label_y - 8.0) + _lean_visual_offset
 		_name_label.size = Vector2(128.0, 16.0)
 		_name_label.visible = true
 		return
@@ -596,7 +641,7 @@ func _refresh_id_marker(state: SoldierState) -> void:
 	_id_marker.scale = ID_MARKER_SCALE
 	_id_marker.offset = Vector2.ZERO
 	_id_marker.modulate = Color.WHITE
-	_id_marker.position = Vector2(0.0, label_y)
+	_id_marker.position = Vector2(0.0, label_y) + _lean_visual_offset
 	_id_marker.visible = true
 
 
@@ -643,9 +688,22 @@ func _apply_fog_visual(mode: int, is_selected: bool = false) -> void:
 				_anim.modulate = Color(1.14, 1.14, 1.08, 1.0)
 			else:
 				_anim.modulate = Color.WHITE
+			_anim.modulate *= _stress_tint()
+
+
+func _stress_tint() -> Color:
+	if _presentation_stress >= GameplayPolicies.suppression.panic_threshold:
+		return Color(1.15, 0.85, 0.75, 1.0)
+	if _presentation_stress >= GameplayPolicies.suppression.pinned_threshold:
+		return Color(1.1, 0.95, 0.85, 1.0)
+	return Color.WHITE
 
 
 ## Fog-of-war only — used by Main on combat scans to avoid full sync_from_state.
+func current_fog_visual() -> int:
+	return _fog_visual
+
+
 func apply_spotting_only(is_selected: bool, fog_visual: int) -> void:
 	_apply_fog_visual(fog_visual, is_selected)
 	## Keep name labels in sync when fog flips without a full state sync.
@@ -704,7 +762,7 @@ func apply_idle_pose_inputs(
 	_play_locomotion(dir if not dir.is_empty() else "n", false)
 
 
-func set_selected(is_selected: bool) -> void:
+func set_selected(_is_selected: bool) -> void:
 	## Red diamond is reserved for the run-to destination overlay — never under the soldier.
 	_selection_marker.visible = false
 	if _is_dead or _blocks_action_override():
@@ -860,23 +918,35 @@ func follow_path(path: Array[Vector2i], speed_multiplier: float = 1.0) -> void:
 		return
 
 	_speed_multiplier = speed_multiplier
+	var was_moving := _is_moving
 	_path = path
-	_path_index = 1
-	_is_moving = true
 	_settled_path_end = _path[_path.size() - 1]
-	_previous_grid_pos = _path[0]
-	position = IsometricGrid.grid_to_world(_path[0])
-	## Chase the next authoritative cell; sync_from_state keeps this aligned with sim.
+
+	## When already moving, pick up the new path from the closest cell ahead of
+	## the current visual position instead of snapping back to path[0].
+	var start_idx := 0
+	if was_moving:
+		start_idx = _find_nearest_path_cell_ahead(path)
+
+	_path_index = start_idx + 1
+	if _path_index >= _path.size():
+		_path_index = _path.size() - 1
+	_previous_grid_pos = _path[start_idx]
+	_is_moving = true
+	_apply_lean_visual()
+	if not was_moving:
+		position = IsometricGrid.grid_to_world(_path[0])
 	_move_target_world = IsometricGrid.grid_to_world(_path[_path_index])
-	var first_step := _path[1] - _path[0]
-	_apply_facing(FacingDirection.from_step(first_step), _previous_grid_pos)
-	_update_locomotion_visual(first_step, true)
+	var step_delta := _path[_path_index] - _previous_grid_pos
+	_apply_facing(FacingDirection.from_step(step_delta), _previous_grid_pos)
+	_update_locomotion_visual(step_delta, true)
 	set_process(true)
 
 
 func _process(delta: float) -> void:
 	## Standing fidget wait is presentation-only and must tick even when not translating.
 	_tick_standing_idle_wait(delta)
+	_tick_corner_scan(delta)
 	_tick_post_shot_crouch(delta)
 	_maybe_arm_standing_idle_timer()
 	if not _is_moving or _blocks_locomotion():
@@ -884,6 +954,7 @@ func _process(delta: float) -> void:
 			_idle_wait_remaining_sec > 0.0
 			or _idle_fidget_active
 			or _post_shot_crouch_remaining > 0.0
+			or _corner_scan_wait_sec > 0.0
 		)
 		if not idle_work_active and not _is_moving:
 			set_process(false)
@@ -908,7 +979,16 @@ func _process(delta: float) -> void:
 	if move_amount >= distance:
 		_arrive_at_chase_cell()
 	else:
-		position += to_target.normalized() * move_amount
+		var direction := to_target.normalized()
+		## Look-ahead blending: when close to the current target and a next cell
+		## exists, blend movement toward the next cell for smoother corners.
+		var next_idx := _path_index + 1
+		if chasing_path and next_idx < _path.size() and distance < _look_ahead_threshold:
+			var next_world := IsometricGrid.grid_to_world(_path[next_idx])
+			var next_dir := (next_world - _move_target_world).normalized()
+			var blend := 1.0 - (distance / _look_ahead_threshold)
+			direction = (direction + next_dir * blend * 0.5).normalized()
+		position += direction * move_amount
 
 
 ## Consume the current chase cell and keep running to the next one.
@@ -952,12 +1032,23 @@ func sync_movement_chase_from_state(state: SoldierState) -> void:
 			set_process(true)
 			return
 		_path = state.current_path.duplicate()
-		_path_index = state.path_index
-		_previous_grid_pos = state.grid_position
-		_move_target_world = IsometricGrid.grid_to_world(state.current_path[state.path_index])
+		_settled_path_end = _path[_path.size() - 1]
+		## When already moving on a different route, pick up from the nearest cell
+		## to the current visual position instead of snapping back to the sim's cell.
+		if _is_moving:
+			var nearest := _find_nearest_path_cell_ahead(_path)
+			_path_index = nearest + 1
+			if _path_index >= _path.size():
+				_path_index = _path.size() - 1
+			_previous_grid_pos = _path[nearest]
+		else:
+			_path_index = state.path_index
+			_previous_grid_pos = state.grid_position
+		_move_target_world = IsometricGrid.grid_to_world(_path[_path_index])
 		_is_moving = true
-		var step_delta := state.current_path[state.path_index] - state.grid_position
-		_apply_facing(FacingDirection.from_step(step_delta), state.grid_position)
+		_apply_lean_visual()
+		var step_delta := _path[_path_index] - _previous_grid_pos
+		_apply_facing(FacingDirection.from_step(step_delta), _previous_grid_pos)
 		## Only play run while actually translating — early arrivals stay idle (no run-in-place).
 		var need_translate := position.distance_to(_move_target_world) > 0.5
 		_update_locomotion_visual(step_delta, need_translate)
@@ -997,6 +1088,20 @@ func presentation_destination_cell() -> Vector2i:
 	return Vector2i(-999, -999)
 
 
+func _find_nearest_path_cell_ahead(path: Array[Vector2i]) -> int:
+	var best_idx := 0
+	var best_dist := INF
+	for i in range(path.size()):
+		var cell_world := IsometricGrid.grid_to_world(path[i])
+		var dist := position.distance_to(cell_world)
+		if dist < best_dist:
+			best_dist = dist
+			best_idx = i
+	if best_idx >= path.size() - 1:
+		best_idx = maxi(path.size() - 2, 0)
+	return best_idx
+
+
 func _chase_is_same_route(state: SoldierState) -> bool:
 	if state == null or _path.is_empty() or state.current_path.is_empty():
 		return false
@@ -1015,8 +1120,9 @@ func _should_let_presentation_finish_move(state: SoldierState) -> bool:
 
 
 func _set_world_position_from_cell_if_needed(cell: Vector2i) -> void:
-	var dest_world := IsometricGrid.grid_to_world(cell) + _corner_lean_world_offset()
+	var dest_world := IsometricGrid.grid_to_world(cell)
 	if position.distance_to(dest_world) <= 2.0:
+		_apply_lean_visual()
 		return
 	_set_world_position_from_cell(cell)
 
@@ -1185,7 +1291,7 @@ func _play_locomotion(direction: String, walking: bool) -> void:
 		## unless peek side changed or we still need to start the correct idle.
 		elif _applied_position_state != PositionState.DOWN:
 			var idle_semantic := _idle_standing_semantic()
-			var idle_anim_name := "%s_%s" % [idle_semantic, display_dir]
+			var idle_anim_name := _pose_anim_name(idle_semantic, display_dir)
 			if (
 				_idle_peek_side == _played_idle_peek_side
 				and str(_anim.animation) == idle_anim_name
@@ -1327,13 +1433,119 @@ func _remap_animation_preserving_progress(anim_name: String, force_pause: bool =
 
 
 func _idle_standing_semantic() -> String:
-	return GameplayPolicies.idle_anim.semantic_for(
+	var semantic: String = GameplayPolicies.idle_anim.semantic_for(
 		_idle_peek_side,
 		_applied_position_state,
 		_presentation_stress,
 		_presentation_fire_control,
 		_post_shot_crouch_remaining > 0.0,
 	)
+	## Facing around a corner: rest leaned out, gun down, looking down the wall (OG lookout).
+	if semantic.begins_with("corner_idle_") and _facing_toward_cover_corner():
+		semantic = semantic.replace("corner_idle_", "corner_lookout_")
+	return semantic
+
+
+func _is_corner_idle_semantic(semantic: String) -> bool:
+	return (
+		semantic.begins_with("corner_idle_")
+		or semantic.begins_with("corner_aim_")
+		or semantic.begins_with("corner_lookout_")
+	)
+
+
+## True when the corner cell is straight ahead of the soldier's facing (he peeks around it).
+func _facing_toward_cover_corner() -> bool:
+	if _cover_corner_cell.x <= -999:
+		return false
+	var step := _cover_corner_cell - _facing_from_cell
+	return step != Vector2i.ZERO and step == FacingDirection.normalize(_last_applied_facing)
+
+
+## "corner_aim_*" renders as the held last frame of the peek-in (CPA B): a clean peeked-out
+## stance with a smaller step-out. Some recovered CAS frames have a muzzle flash (ARCAS7A).
+## "corner_lookout_*" renders as a held mid frame of the scan peek (PKA): leaned out, gun down.
+func _pose_anim_name(semantic: String, display_dir: String) -> String:
+	if semantic.begins_with("corner_aim_"):
+		return "corner_peek_enter_%s_%s" % [semantic.trim_prefix("corner_aim_"), display_dir]
+	if semantic.begins_with("corner_lookout_"):
+		return "corner_peek_%s_%s" % [semantic.trim_prefix("corner_lookout_"), display_dir]
+	return "%s_%s" % [semantic, display_dir]
+
+
+func _hold_last_frame(anim_name: String) -> void:
+	_hold_frame(anim_name, _anim.sprite_frames.get_frame_count(anim_name) - 1)
+
+
+func _hold_frame(anim_name: String, frame_index: int) -> void:
+	if str(_anim.animation) != anim_name:
+		_anim.play(anim_name)
+	_anim.pause()
+	_anim.frame = clampi(frame_index, 0, maxi(_anim.sprite_frames.get_frame_count(anim_name) - 1, 0))
+
+
+## Hold the pose for a corner idle semantic. Returns true for the lookout (no scan needed).
+func _hold_corner_idle_pose(semantic: String, anim_name: String, frame_count: int) -> bool:
+	if semantic.begins_with("corner_lookout_"):
+		_hold_frame(anim_name, CORNER_LOOKOUT_FRAME)
+		return true
+	if semantic.begins_with("corner_aim_"):
+		_hold_last_frame(anim_name)
+	elif frame_count <= 1:
+		_anim.pause()
+		_anim.frame = 0
+	return false
+
+
+## OG corner scan: while hugging a corner (not engaged), periodically play the one-shot
+## peek (PKA) around it and tuck back to the hug pose.
+func _arm_corner_scan() -> void:
+	if _corner_scan_active or _corner_scan_wait_sec > 0.0:
+		return
+	_corner_scan_wait_sec = _idle_rng.randf_range(CORNER_SCAN_MIN_SEC, CORNER_SCAN_MAX_SEC)
+	set_process(true)
+
+
+func _can_corner_scan() -> bool:
+	return (
+		_corner_phase == CornerPresPhase.IDLE
+		and _corner_peek_side != CoverSystem.PeekSide.NONE
+		and _applied_position_state != PositionState.DOWN
+		and not _is_moving
+		and not _is_dead
+		and not _fire_active
+		and not _fire_aim_hold_active
+		and not _presentation_stunned
+		and not _still_engaged_for_aim()
+	)
+
+
+func _tick_corner_scan(delta: float) -> void:
+	if _corner_scan_active or _corner_scan_wait_sec < 0.0:
+		return
+	if not _can_corner_scan():
+		_corner_scan_wait_sec = -1.0
+		return
+	_corner_scan_wait_sec -= delta
+	if _corner_scan_wait_sec > 0.0:
+		return
+	_corner_scan_wait_sec = -1.0
+	var anim_name := "corner_peek_%s_%s" % [
+		_corner_side_token(), _idle_display_direction(_body_world_direction())
+	]
+	if _anim.sprite_frames == null or not _anim.sprite_frames.has_animation(anim_name):
+		return
+	_corner_scan_active = true
+	_anim.play(anim_name)
+
+
+func _cancel_corner_scan() -> void:
+	_corner_scan_wait_sec = -1.0
+	_corner_scan_active = false
+
+
+func _is_corner_scan_anim(anim_name: String) -> bool:
+	return anim_name.begins_with("corner_peek_left_") or anim_name.begins_with("corner_peek_right_")
 
 
 func _idle_source_family() -> String:
@@ -1354,9 +1566,14 @@ func _prone_idle_source_family() -> String:
 
 
 func _play_idle_standing(world_direction: String) -> void:
+	## Let a corner scan peek finish; a sync refresh must not cut it short.
+	if _corner_scan_active:
+		if _is_corner_scan_anim(str(_anim.animation)) and _anim.is_playing() and _can_corner_scan():
+			return
+		_corner_scan_active = false
 	var display_dir := _idle_display_direction(world_direction)
 	var semantic := _idle_standing_semantic()
-	var anim_name := "%s_%s" % [semantic, display_dir]
+	var anim_name := _pose_anim_name(semantic, display_dir)
 	if not _anim.sprite_frames.has_animation(anim_name):
 		## Fall back: crouch → standing; corner → standing.
 		if semantic != "idle_standing":
@@ -1389,13 +1606,13 @@ func _play_idle_standing(world_direction: String) -> void:
 			if not _anim.is_playing():
 				_anim.play(anim_name)
 			return
-		if semantic.begins_with("corner_idle_"):
+		if _is_corner_idle_semantic(semantic):
 			_corner_phase = CornerPresPhase.IDLE
 			_corner_peek_side = _idle_peek_side
-			if frame_count <= 1 and _anim.is_playing():
-				_anim.pause()
-				_anim.frame = 0
+			var lookout := _hold_corner_idle_pose(semantic, anim_name, frame_count)
 			_refresh_corner_lean_offset()
+			if not lookout:
+				_arm_corner_scan()
 			return
 	_anim.play(anim_name)
 	if semantic == "idle_standing":
@@ -1418,15 +1635,15 @@ func _play_idle_standing(world_direction: String) -> void:
 		_played_idle_peek_side = _idle_peek_side
 		_log_idle_standing(anim_name, "LOOP_CROUCH")
 		return
-	if semantic.begins_with("corner_idle_"):
+	if _is_corner_idle_semantic(semantic):
 		_cancel_standing_idle(false)
 		_corner_phase = CornerPresPhase.IDLE
 		_corner_peek_side = _idle_peek_side
 		_corner_semantic = semantic
-		if frame_count <= 1:
-			_anim.pause()
-			_anim.frame = 0
+		var lookout := _hold_corner_idle_pose(semantic, anim_name, frame_count)
 		_refresh_corner_lean_offset()
+		if not lookout:
+			_arm_corner_scan()
 	elif _corner_phase == CornerPresPhase.IDLE:
 		_clear_corner_presentation(false)
 	_played_idle_peek_side = _idle_peek_side
@@ -1924,6 +2141,13 @@ func _request_corner_fire(
 	peek_side: int,
 ) -> void:
 	_fire_return_prone = position_state == PositionState.DOWN
+	## Captured before the combat facing commit, which may swap the sprite.
+	var was_lookout := (
+		_corner_phase == CornerPresPhase.IDLE
+		and not _corner_scan_active
+		and _is_corner_scan_anim(str(_anim.animation))
+		and not _anim.is_playing()
+	)
 	_commit_combat_facing(facing_direction, _fire_target_cell)
 
 	## Lock peek side for the whole enter/aim/fire/exit chain.
@@ -1948,6 +2172,13 @@ func _request_corner_fire(
 		## Re-acquire during exit — restart enter after canceling exit pose.
 		_corner_fire_pending = true
 		_start_corner_peek_enter()
+		return
+
+	## Already leaned out on lookout: raise the gun and fire, no tuck-in/peek-out.
+	if was_lookout:
+		_interrupt_standing_idle_for_action()
+		_corner_fire_pending = true
+		_start_corner_aim_hold()
 		return
 
 	## From CIS / open: peek out once, then fire.
@@ -1985,15 +2216,11 @@ func _start_corner_aim_hold() -> void:
 	_fire_active = false
 	_corner_semantic = "corner_aim_%s" % _corner_side_token()
 	var display_dir := _idle_display_direction(_body_world_direction())
-	var anim_name := "%s_%s" % [_corner_semantic, display_dir]
+	var anim_name := _pose_anim_name(_corner_semantic, display_dir)
 	if _anim.sprite_frames == null or not _anim.sprite_frames.has_animation(anim_name):
 		push_warning("Soldier: missing %s" % anim_name)
 	else:
-		_anim.play(anim_name)
-		## One-frame CAS hold — pause so refreshes do not replay.
-		if _anim.sprite_frames.get_frame_count(anim_name) <= 1:
-			_anim.pause()
-			_anim.frame = 0
+		_hold_last_frame(anim_name)
 		_log_fire_anim(anim_name, "CORNER_AIM_HOLD")
 	_refresh_corner_lean_offset()
 
@@ -2006,6 +2233,10 @@ func _start_corner_aim_hold() -> void:
 func _start_corner_peek_exit() -> void:
 	if _corner_peek_side == CoverSystem.PeekSide.NONE:
 		_clear_corner_presentation(true)
+		return
+	## Facing around the corner he rests leaned out (lookout) - lower the gun, no tuck-in.
+	if _facing_toward_cover_corner():
+		_finish_corner_peek_exit()
 		return
 	_corner_phase = CornerPresPhase.PEEKING_IN
 	_corner_fire_pending = false
@@ -2113,8 +2344,26 @@ func _sync_fire_aim_hold(state: SoldierState) -> void:
 		and _aim_hold_disengage_msec < 0
 	):
 		_aim_hold_disengage_msec = SimulationClock.get_ticks_msec()
+	## Peeked out at a corner: keep the corner aim (CAS) while engaged, peek back in when done.
+	if _corner_phase == CornerPresPhase.AIMING:
+		if _fire_aim_hold_active or _fire_aim_enter_active:
+			_clear_fire_aim_hold(false, "sync_corner_aiming")
+		if not _should_maintain_fire_aim_hold_from_state(state):
+			_start_corner_peek_exit()
+		return
 	if _should_maintain_fire_aim_hold_from_state(state):
 		_sync_combat_facing_toward_fire_target()
+		## At a corner, aim leaned out around it with the gun up, not in the open aim pose.
+		if (
+			_idle_peek_side != CoverSystem.PeekSide.NONE
+			and _aim_hold_position_state(state) == PositionState.UP
+		):
+			if _fire_aim_hold_active or _fire_aim_enter_active:
+				_clear_fire_aim_hold(false, "sync_corner_aim")
+			_interrupt_standing_idle_for_action()
+			_corner_peek_side = _idle_peek_side
+			_start_corner_aim_hold()
+			return
 		_begin_fire_aim_hold(_aim_hold_position_state(state))
 	elif _fire_aim_hold_active or _fire_aim_enter_active:
 		_clear_fire_aim_hold(true, "sync_not_aiming")
@@ -3019,6 +3268,11 @@ func _on_anim_animation_finished() -> void:
 
 	var anim_name := str(_anim.animation)
 
+	if _corner_scan_active and _is_corner_scan_anim(anim_name):
+		_corner_scan_active = false
+		_play_idle_standing(_standing_idle_world_direction())
+		return
+
 	if (
 		_stun_phase == StunPresPhase.KNOCKDOWN
 		and not _death_sequence_active
@@ -3112,8 +3366,19 @@ func _finish_fire(anim_name: String) -> void:
 	_fire_active = false
 	_fire_restart_pending = false
 	_log_fire_anim(anim_name, "COMPLETE → post-shot")
-	## Stage 1: after CFA/open fire, between-shot pose is open ASAIS/APAIS at every camera.
-	## Peek enter still plays before the shot; CAS/CIS between shots is Stage 10.
+	## Standing corner shooter: stay peeked out (CAS) between shots while engaged, peek back in
+	## (CPA exit → CIS) once done. Never drop to the open aim pose at a corner.
+	if (
+		_corner_peek_side != CoverSystem.PeekSide.NONE
+		and not _fire_return_prone
+		and _applied_position_state != PositionState.DOWN
+	):
+		_fire_peek_side = CoverSystem.PeekSide.NONE
+		if _still_engaged_for_aim():
+			_start_corner_aim_hold()
+		else:
+			_start_corner_peek_exit()
+		return
 	if _corner_peek_side != CoverSystem.PeekSide.NONE:
 		if DEBUG_AIM_HOLD:
 			GameLog.log_system(
@@ -3376,9 +3641,9 @@ func _source_family_for_semantic(semantic: String) -> String:
 			return "GLCAS" if team_id == Team.GERMANY else "ALCAS"
 		"corner_aim_right":
 			return "GRCAS" if team_id == Team.GERMANY else "ARCAS"
-		"corner_peek_left":
+		"corner_peek_left", "corner_lookout_left":
 			return "GLPKA" if team_id == Team.GERMANY else "ALPKA"
-		"corner_peek_right":
+		"corner_peek_right", "corner_lookout_right":
 			return "GRPKA" if team_id == Team.GERMANY else "ARPKA"
 		"corner_peek_enter_left", "corner_peek_exit_left":
 			return "GLCPA" if team_id == Team.GERMANY else "ALCPA"
@@ -3677,9 +3942,10 @@ func _cancel_standing_idle(resume_hold_pose: bool = true) -> void:
 	_play_idle_standing(world_dir)
 
 
-## Drop open idle (wait, fidget, post-shot crouch) so combat / move / stance can take over.
+## Drop open idle (wait, fidget, post-shot crouch, corner scan) so combat / move / stance can take over.
 func _interrupt_standing_idle_for_action() -> void:
 	_cancel_standing_idle(false)
+	_cancel_corner_scan()
 
 
 func _is_idle_fidget_anim_name(anim_name: String) -> bool:

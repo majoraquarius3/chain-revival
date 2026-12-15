@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/command_bar.gd" id="1_cmdbar"]
 [ext_resource type="PackedScene" uid="uid://soldiercmdrow01" path="res://scenes/ui/soldier_command_row.tscn" id="2_row"]
 [ext_resource type="PackedScene" uid="uid://squadcmdrow01" path="res://scenes/ui/squad_command_row.tscn" id="3_squad"]
+[ext_resource type="Script" path="res://scripts/ui/vp_bar.gd" id="4_vpbar"]
 
 [node name="CommandBar" type="Control"]
 layout_mode = 3
@@ -22,9 +23,10 @@ offset_left = 8.0
 offset_top = 8.0
 offset_right = 120.0
 offset_bottom = 30.0
-mouse_filter = 0
+mouse_filter = 2
 
 [node name="ScoreMargin" type="MarginContainer" parent="ScoreHud"]
+mouse_filter = 2
 layout_mode = 2
 theme_override_constants/margin_left = 6
 theme_override_constants/margin_top = 2
@@ -32,6 +34,7 @@ theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 2
 
 [node name="TeamLabel" type="Label" parent="ScoreHud/ScoreMargin"]
+mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 18)
 layout_mode = 2
@@ -49,9 +52,10 @@ offset_left = 128.0
 offset_top = 8.0
 offset_right = 300.0
 offset_bottom = 58.0
-mouse_filter = 0
+mouse_filter = 2
 
 [node name="SurvivalMargin" type="MarginContainer" parent="SurvivalHud"]
+mouse_filter = 2
 layout_mode = 2
 theme_override_constants/margin_left = 6
 theme_override_constants/margin_top = 2
@@ -59,10 +63,12 @@ theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 2
 
 [node name="SurvivalVBox" type="VBoxContainer" parent="SurvivalHud/SurvivalMargin"]
+mouse_filter = 2
 layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="SurvivalFireteamsLabel" type="Label" parent="SurvivalHud/SurvivalMargin/SurvivalVBox"]
+mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
@@ -70,6 +76,7 @@ theme_override_font_sizes/font_size = 10
 text = "Enemy fireteams: 0"
 
 [node name="SurvivalNextDeployLabel" type="Label" parent="SurvivalHud/SurvivalMargin/SurvivalVBox"]
+mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
@@ -77,6 +84,7 @@ theme_override_font_sizes/font_size = 10
 text = "Next deployment: 1:00"
 
 [node name="SurvivalKillsLabel" type="Label" parent="SurvivalHud/SurvivalMargin/SurvivalVBox"]
+mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
@@ -127,6 +135,18 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(68, 18)
 layout_mode = 2
 text = "Map Load"
+
+[node name="VpBar" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+anchors_preset = 0
+offset_left = 8.0
+offset_top = 62.0
+offset_right = 140.0
+offset_bottom = 82.0
+mouse_filter = 2
+script = ExtResource("4_vpbar")
+
 
 [node name="BottomHost" type="HBoxContainer" parent="."]
 unique_name_in_owner = true

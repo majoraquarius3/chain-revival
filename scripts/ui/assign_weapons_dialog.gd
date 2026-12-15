@@ -367,6 +367,11 @@ func _on_return_pressed() -> void:
 
 func _on_briefing_pressed() -> void:
 	briefing_requested.emit()
+	_status_label.remove_theme_color_override("font_color")
+	var objective_briefing := preload("res://scripts/ui/objective_briefing.gd").describe(_game_state)
+	if not objective_briefing.is_empty():
+		_status_label.text = objective_briefing
+		return
 	_status_label.text = (
 		"Briefing: assign weapons from your cache to your soldiers, "
 		+ "or to subordinate players / AI fireteams. Use Add Ammo for ammunition boxes."

@@ -1,0 +1,7710 @@
+{
+  "apply_terrain_gameplay": true,
+  "blocked_tiles": [
+    {
+      "x": 38,
+      "y": 10
+    },
+    {
+      "x": 38,
+      "y": 11
+    },
+    {
+      "x": 38,
+      "y": 12
+    },
+    {
+      "x": 38,
+      "y": 13
+    },
+    {
+      "x": 38,
+      "y": 14
+    },
+    {
+      "x": 38,
+      "y": 15
+    },
+    {
+      "x": 38,
+      "y": 16
+    },
+    {
+      "x": 38,
+      "y": 17
+    },
+    {
+      "x": 38,
+      "y": 18
+    },
+    {
+      "x": 38,
+      "y": 19
+    },
+    {
+      "x": 38,
+      "y": 20
+    },
+    {
+      "x": 38,
+      "y": 21
+    },
+    {
+      "x": 38,
+      "y": 22
+    },
+    {
+      "x": 38,
+      "y": 23
+    },
+    {
+      "x": 38,
+      "y": 24
+    },
+    {
+      "x": 38,
+      "y": 25
+    },
+    {
+      "x": 38,
+      "y": 26
+    },
+    {
+      "x": 38,
+      "y": 27
+    },
+    {
+      "x": 38,
+      "y": 28
+    },
+    {
+      "x": 38,
+      "y": 29
+    },
+    {
+      "x": 38,
+      "y": 30
+    },
+    {
+      "x": 42,
+      "y": 10
+    },
+    {
+      "x": 42,
+      "y": 11
+    },
+    {
+      "x": 42,
+      "y": 12
+    },
+    {
+      "x": 42,
+      "y": 13
+    },
+    {
+      "x": 42,
+      "y": 14
+    },
+    {
+      "x": 42,
+      "y": 15
+    },
+    {
+      "x": 42,
+      "y": 16
+    },
+    {
+      "x": 42,
+      "y": 17
+    },
+    {
+      "x": 42,
+      "y": 18
+    },
+    {
+      "x": 42,
+      "y": 19
+    },
+    {
+      "x": 42,
+      "y": 20
+    },
+    {
+      "x": 42,
+      "y": 21
+    },
+    {
+      "x": 42,
+      "y": 22
+    },
+    {
+      "x": 42,
+      "y": 23
+    },
+    {
+      "x": 42,
+      "y": 24
+    },
+    {
+      "x": 42,
+      "y": 25
+    },
+    {
+      "x": 42,
+      "y": 26
+    },
+    {
+      "x": 42,
+      "y": 27
+    },
+    {
+      "x": 42,
+      "y": 28
+    },
+    {
+      "x": 42,
+      "y": 29
+    },
+    {
+      "x": 42,
+      "y": 30
+    },
+    {
+      "x": 38,
+      "y": 50
+    },
+    {
+      "x": 38,
+      "y": 51
+    },
+    {
+      "x": 38,
+      "y": 52
+    },
+    {
+      "x": 38,
+      "y": 53
+    },
+    {
+      "x": 38,
+      "y": 54
+    },
+    {
+      "x": 38,
+      "y": 55
+    },
+    {
+      "x": 38,
+      "y": 56
+    },
+    {
+      "x": 38,
+      "y": 57
+    },
+    {
+      "x": 38,
+      "y": 58
+    },
+    {
+      "x": 38,
+      "y": 59
+    },
+    {
+      "x": 38,
+      "y": 60
+    },
+    {
+      "x": 38,
+      "y": 61
+    },
+    {
+      "x": 38,
+      "y": 62
+    },
+    {
+      "x": 38,
+      "y": 63
+    },
+    {
+      "x": 38,
+      "y": 64
+    },
+    {
+      "x": 38,
+      "y": 65
+    },
+    {
+      "x": 38,
+      "y": 66
+    },
+    {
+      "x": 38,
+      "y": 67
+    },
+    {
+      "x": 38,
+      "y": 68
+    },
+    {
+      "x": 38,
+      "y": 69
+    },
+    {
+      "x": 38,
+      "y": 70
+    },
+    {
+      "x": 42,
+      "y": 50
+    },
+    {
+      "x": 42,
+      "y": 51
+    },
+    {
+      "x": 42,
+      "y": 52
+    },
+    {
+      "x": 42,
+      "y": 53
+    },
+    {
+      "x": 42,
+      "y": 54
+    },
+    {
+      "x": 42,
+      "y": 55
+    },
+    {
+      "x": 42,
+      "y": 56
+    },
+    {
+      "x": 42,
+      "y": 57
+    },
+    {
+      "x": 42,
+      "y": 58
+    },
+    {
+      "x": 42,
+      "y": 59
+    },
+    {
+      "x": 42,
+      "y": 60
+    },
+    {
+      "x": 42,
+      "y": 61
+    },
+    {
+      "x": 42,
+      "y": 62
+    },
+    {
+      "x": 42,
+      "y": 63
+    },
+    {
+      "x": 42,
+      "y": 64
+    },
+    {
+      "x": 42,
+      "y": 65
+    },
+    {
+      "x": 42,
+      "y": 66
+    },
+    {
+      "x": 42,
+      "y": 67
+    },
+    {
+      "x": 42,
+      "y": 68
+    },
+    {
+      "x": 42,
+      "y": 69
+    },
+    {
+      "x": 42,
+      "y": 70
+    },
+    {
+      "x": 10,
+      "y": 38
+    },
+    {
+      "x": 11,
+      "y": 38
+    },
+    {
+      "x": 12,
+      "y": 38
+    },
+    {
+      "x": 13,
+      "y": 38
+    },
+    {
+      "x": 14,
+      "y": 38
+    },
+    {
+      "x": 15,
+      "y": 38
+    },
+    {
+      "x": 16,
+      "y": 38
+    },
+    {
+      "x": 17,
+      "y": 38
+    },
+    {
+      "x": 18,
+      "y": 38
+    },
+    {
+      "x": 19,
+      "y": 38
+    },
+    {
+      "x": 20,
+      "y": 38
+    },
+    {
+      "x": 21,
+      "y": 38
+    },
+    {
+      "x": 22,
+      "y": 38
+    },
+    {
+      "x": 23,
+      "y": 38
+    },
+    {
+      "x": 24,
+      "y": 38
+    },
+    {
+      "x": 25,
+      "y": 38
+    },
+    {
+      "x": 26,
+      "y": 38
+    },
+    {
+      "x": 27,
+      "y": 38
+    },
+    {
+      "x": 28,
+      "y": 38
+    },
+    {
+      "x": 29,
+      "y": 38
+    },
+    {
+      "x": 30,
+      "y": 38
+    },
+    {
+      "x": 10,
+      "y": 42
+    },
+    {
+      "x": 11,
+      "y": 42
+    },
+    {
+      "x": 12,
+      "y": 42
+    },
+    {
+      "x": 13,
+      "y": 42
+    },
+    {
+      "x": 14,
+      "y": 42
+    },
+    {
+      "x": 15,
+      "y": 42
+    },
+    {
+      "x": 16,
+      "y": 42
+    },
+    {
+      "x": 17,
+      "y": 42
+    },
+    {
+      "x": 18,
+      "y": 42
+    },
+    {
+      "x": 19,
+      "y": 42
+    },
+    {
+      "x": 20,
+      "y": 42
+    },
+    {
+      "x": 21,
+      "y": 42
+    },
+    {
+      "x": 22,
+      "y": 42
+    },
+    {
+      "x": 23,
+      "y": 42
+    },
+    {
+      "x": 24,
+      "y": 42
+    },
+    {
+      "x": 25,
+      "y": 42
+    },
+    {
+      "x": 26,
+      "y": 42
+    },
+    {
+      "x": 27,
+      "y": 42
+    },
+    {
+      "x": 28,
+      "y": 42
+    },
+    {
+      "x": 29,
+      "y": 42
+    },
+    {
+      "x": 30,
+      "y": 42
+    },
+    {
+      "x": 50,
+      "y": 38
+    },
+    {
+      "x": 51,
+      "y": 38
+    },
+    {
+      "x": 52,
+      "y": 38
+    },
+    {
+      "x": 53,
+      "y": 38
+    },
+    {
+      "x": 54,
+      "y": 38
+    },
+    {
+      "x": 55,
+      "y": 38
+    },
+    {
+      "x": 56,
+      "y": 38
+    },
+    {
+      "x": 57,
+      "y": 38
+    },
+    {
+      "x": 58,
+      "y": 38
+    },
+    {
+      "x": 59,
+      "y": 38
+    },
+    {
+      "x": 60,
+      "y": 38
+    },
+    {
+      "x": 61,
+      "y": 38
+    },
+    {
+      "x": 62,
+      "y": 38
+    },
+    {
+      "x": 63,
+      "y": 38
+    },
+    {
+      "x": 64,
+      "y": 38
+    },
+    {
+      "x": 65,
+      "y": 38
+    },
+    {
+      "x": 66,
+      "y": 38
+    },
+    {
+      "x": 67,
+      "y": 38
+    },
+    {
+      "x": 68,
+      "y": 38
+    },
+    {
+      "x": 69,
+      "y": 38
+    },
+    {
+      "x": 70,
+      "y": 38
+    },
+    {
+      "x": 50,
+      "y": 42
+    },
+    {
+      "x": 51,
+      "y": 42
+    },
+    {
+      "x": 52,
+      "y": 42
+    },
+    {
+      "x": 53,
+      "y": 42
+    },
+    {
+      "x": 54,
+      "y": 42
+    },
+    {
+      "x": 55,
+      "y": 42
+    },
+    {
+      "x": 56,
+      "y": 42
+    },
+    {
+      "x": 57,
+      "y": 42
+    },
+    {
+      "x": 58,
+      "y": 42
+    },
+    {
+      "x": 59,
+      "y": 42
+    },
+    {
+      "x": 60,
+      "y": 42
+    },
+    {
+      "x": 61,
+      "y": 42
+    },
+    {
+      "x": 62,
+      "y": 42
+    },
+    {
+      "x": 63,
+      "y": 42
+    },
+    {
+      "x": 64,
+      "y": 42
+    },
+    {
+      "x": 65,
+      "y": 42
+    },
+    {
+      "x": 66,
+      "y": 42
+    },
+    {
+      "x": 67,
+      "y": 42
+    },
+    {
+      "x": 68,
+      "y": 42
+    },
+    {
+      "x": 69,
+      "y": 42
+    },
+    {
+      "x": 70,
+      "y": 42
+    },
+    {
+      "x": 34,
+      "y": 34
+    },
+    {
+      "x": 34,
+      "y": 35
+    },
+    {
+      "x": 34,
+      "y": 36
+    },
+    {
+      "x": 35,
+      "y": 34
+    },
+    {
+      "x": 35,
+      "y": 35
+    },
+    {
+      "x": 35,
+      "y": 36
+    },
+    {
+      "x": 36,
+      "y": 34
+    },
+    {
+      "x": 36,
+      "y": 35
+    },
+    {
+      "x": 36,
+      "y": 36
+    },
+    {
+      "x": 44,
+      "y": 34
+    },
+    {
+      "x": 44,
+      "y": 35
+    },
+    {
+      "x": 44,
+      "y": 36
+    },
+    {
+      "x": 45,
+      "y": 34
+    },
+    {
+      "x": 45,
+      "y": 35
+    },
+    {
+      "x": 45,
+      "y": 36
+    },
+    {
+      "x": 46,
+      "y": 34
+    },
+    {
+      "x": 46,
+      "y": 35
+    },
+    {
+      "x": 46,
+      "y": 36
+    },
+    {
+      "x": 34,
+      "y": 44
+    },
+    {
+      "x": 34,
+      "y": 45
+    },
+    {
+      "x": 34,
+      "y": 46
+    },
+    {
+      "x": 35,
+      "y": 44
+    },
+    {
+      "x": 35,
+      "y": 45
+    },
+    {
+      "x": 35,
+      "y": 46
+    },
+    {
+      "x": 36,
+      "y": 44
+    },
+    {
+      "x": 36,
+      "y": 45
+    },
+    {
+      "x": 36,
+      "y": 46
+    },
+    {
+      "x": 44,
+      "y": 44
+    },
+    {
+      "x": 44,
+      "y": 45
+    },
+    {
+      "x": 44,
+      "y": 46
+    },
+    {
+      "x": 45,
+      "y": 44
+    },
+    {
+      "x": 45,
+      "y": 45
+    },
+    {
+      "x": 45,
+      "y": 46
+    },
+    {
+      "x": 46,
+      "y": 44
+    },
+    {
+      "x": 46,
+      "y": 45
+    },
+    {
+      "x": 46,
+      "y": 46
+    },
+    {
+      "x": 12,
+      "y": 12
+    },
+    {
+      "x": 13,
+      "y": 19
+    },
+    {
+      "x": 13,
+      "y": 20
+    },
+    {
+      "x": 14,
+      "y": 34
+    },
+    {
+      "x": 16,
+      "y": 21
+    },
+    {
+      "x": 16,
+      "y": 34
+    },
+    {
+      "x": 18,
+      "y": 29
+    },
+    {
+      "x": 22,
+      "y": 12
+    },
+    {
+      "x": 22,
+      "y": 22
+    },
+    {
+      "x": 22,
+      "y": 23
+    },
+    {
+      "x": 24,
+      "y": 34
+    },
+    {
+      "x": 25,
+      "y": 16
+    },
+    {
+      "x": 25,
+      "y": 22
+    },
+    {
+      "x": 27,
+      "y": 15
+    },
+    {
+      "x": 29,
+      "y": 13
+    },
+    {
+      "x": 29,
+      "y": 30
+    },
+    {
+      "x": 29,
+      "y": 31
+    },
+    {
+      "x": 30,
+      "y": 21
+    },
+    {
+      "x": 33,
+      "y": 16
+    },
+    {
+      "x": 46,
+      "y": 18
+    },
+    {
+      "x": 47,
+      "y": 32
+    },
+    {
+      "x": 49,
+      "y": 14
+    },
+    {
+      "x": 49,
+      "y": 16
+    },
+    {
+      "x": 49,
+      "y": 17
+    },
+    {
+      "x": 50,
+      "y": 13
+    },
+    {
+      "x": 50,
+      "y": 19
+    },
+    {
+      "x": 52,
+      "y": 14
+    },
+    {
+      "x": 52,
+      "y": 23
+    },
+    {
+      "x": 56,
+      "y": 14
+    },
+    {
+      "x": 56,
+      "y": 26
+    },
+    {
+      "x": 57,
+      "y": 16
+    },
+    {
+      "x": 57,
+      "y": 18
+    },
+    {
+      "x": 57,
+      "y": 30
+    },
+    {
+      "x": 58,
+      "y": 23
+    },
+    {
+      "x": 58,
+      "y": 29
+    },
+    {
+      "x": 59,
+      "y": 17
+    },
+    {
+      "x": 60,
+      "y": 23
+    },
+    {
+      "x": 60,
+      "y": 33
+    },
+    {
+      "x": 61,
+      "y": 15
+    },
+    {
+      "x": 61,
+      "y": 31
+    },
+    {
+      "x": 63,
+      "y": 18
+    },
+    {
+      "x": 63,
+      "y": 20
+    },
+    {
+      "x": 64,
+      "y": 17
+    },
+    {
+      "x": 64,
+      "y": 28
+    },
+    {
+      "x": 64,
+      "y": 29
+    },
+    {
+      "x": 64,
+      "y": 32
+    },
+    {
+      "x": 66,
+      "y": 26
+    },
+    {
+      "x": 66,
+      "y": 32
+    },
+    {
+      "x": 67,
+      "y": 25
+    },
+    {
+      "x": 68,
+      "y": 28
+    },
+    {
+      "x": 12,
+      "y": 52
+    },
+    {
+      "x": 14,
+      "y": 62
+    },
+    {
+      "x": 17,
+      "y": 66
+    },
+    {
+      "x": 18,
+      "y": 49
+    },
+    {
+      "x": 19,
+      "y": 56
+    },
+    {
+      "x": 20,
+      "y": 53
+    },
+    {
+      "x": 24,
+      "y": 51
+    },
+    {
+      "x": 26,
+      "y": 54
+    },
+    {
+      "x": 26,
+      "y": 58
+    },
+    {
+      "x": 28,
+      "y": 63
+    },
+    {
+      "x": 30,
+      "y": 49
+    },
+    {
+      "x": 30,
+      "y": 68
+    },
+    {
+      "x": 31,
+      "y": 52
+    },
+    {
+      "x": 31,
+      "y": 54
+    },
+    {
+      "x": 31,
+      "y": 63
+    },
+    {
+      "x": 34,
+      "y": 60
+    },
+    {
+      "x": 47,
+      "y": 49
+    },
+    {
+      "x": 47,
+      "y": 56
+    },
+    {
+      "x": 47,
+      "y": 59
+    },
+    {
+      "x": 48,
+      "y": 50
+    },
+    {
+      "x": 48,
+      "y": 53
+    },
+    {
+      "x": 48,
+      "y": 54
+    },
+    {
+      "x": 49,
+      "y": 63
+    },
+    {
+      "x": 51,
+      "y": 59
+    },
+    {
+      "x": 52,
+      "y": 51
+    },
+    {
+      "x": 53,
+      "y": 67
+    },
+    {
+      "x": 53,
+      "y": 68
+    },
+    {
+      "x": 55,
+      "y": 56
+    },
+    {
+      "x": 60,
+      "y": 67
+    },
+    {
+      "x": 63,
+      "y": 54
+    },
+    {
+      "x": 63,
+      "y": 56
+    },
+    {
+      "x": 64,
+      "y": 48
+    },
+    {
+      "x": 64,
+      "y": 50
+    },
+    {
+      "x": 64,
+      "y": 58
+    },
+    {
+      "x": 67,
+      "y": 48
+    },
+    {
+      "x": 67,
+      "y": 50
+    },
+    {
+      "x": 67,
+      "y": 54
+    },
+    {
+      "x": 68,
+      "y": 53
+    }
+  ],
+  "map_name": "crossroads",
+  "map_objects": [
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 10
+      },
+      "object_id": "coc_swal@38,10",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 10
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 11
+      },
+      "object_id": "coc_swal@38,11",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 11
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 12
+      },
+      "object_id": "coc_swal@38,12",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 12
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 13
+      },
+      "object_id": "coc_swal@38,13",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 13
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 14
+      },
+      "object_id": "coc_swal@38,14",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 14
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 15
+      },
+      "object_id": "coc_swal@38,15",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 15
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 16
+      },
+      "object_id": "coc_swal@38,16",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 16
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 17
+      },
+      "object_id": "coc_swal@38,17",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 17
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 18
+      },
+      "object_id": "coc_swal@38,18",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 18
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 19
+      },
+      "object_id": "coc_swal@38,19",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 19
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 20
+      },
+      "object_id": "coc_swal@38,20",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 20
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 21
+      },
+      "object_id": "coc_swal@38,21",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 21
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 22
+      },
+      "object_id": "coc_swal@38,22",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 22
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 23
+      },
+      "object_id": "coc_swal@38,23",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 23
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 24
+      },
+      "object_id": "coc_swal@38,24",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 24
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 25
+      },
+      "object_id": "coc_swal@38,25",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 25
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 26
+      },
+      "object_id": "coc_swal@38,26",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 26
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 27
+      },
+      "object_id": "coc_swal@38,27",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 27
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 28
+      },
+      "object_id": "coc_swal@38,28",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 28
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 29
+      },
+      "object_id": "coc_swal@38,29",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 29
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 30
+      },
+      "object_id": "coc_swal@38,30",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 30
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 10
+      },
+      "object_id": "coc_swal@42,10",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 10
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 11
+      },
+      "object_id": "coc_swal@42,11",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 11
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 12
+      },
+      "object_id": "coc_swal@42,12",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 12
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 13
+      },
+      "object_id": "coc_swal@42,13",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 13
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 14
+      },
+      "object_id": "coc_swal@42,14",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 14
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 15
+      },
+      "object_id": "coc_swal@42,15",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 15
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 16
+      },
+      "object_id": "coc_swal@42,16",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 16
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 17
+      },
+      "object_id": "coc_swal@42,17",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 17
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 18
+      },
+      "object_id": "coc_swal@42,18",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 18
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 19
+      },
+      "object_id": "coc_swal@42,19",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 19
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 20
+      },
+      "object_id": "coc_swal@42,20",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 20
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 21
+      },
+      "object_id": "coc_swal@42,21",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 21
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 22
+      },
+      "object_id": "coc_swal@42,22",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 22
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 23
+      },
+      "object_id": "coc_swal@42,23",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 23
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 24
+      },
+      "object_id": "coc_swal@42,24",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 24
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 25
+      },
+      "object_id": "coc_swal@42,25",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 25
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 26
+      },
+      "object_id": "coc_swal@42,26",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 26
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 27
+      },
+      "object_id": "coc_swal@42,27",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 27
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 28
+      },
+      "object_id": "coc_swal@42,28",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 28
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 29
+      },
+      "object_id": "coc_swal@42,29",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 29
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 30
+      },
+      "object_id": "coc_swal@42,30",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 30
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 50
+      },
+      "object_id": "coc_swal@38,50",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 50
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 51
+      },
+      "object_id": "coc_swal@38,51",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 51
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 52
+      },
+      "object_id": "coc_swal@38,52",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 52
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 53
+      },
+      "object_id": "coc_swal@38,53",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 53
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 54
+      },
+      "object_id": "coc_swal@38,54",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 54
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 55
+      },
+      "object_id": "coc_swal@38,55",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 55
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 56
+      },
+      "object_id": "coc_swal@38,56",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 56
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 57
+      },
+      "object_id": "coc_swal@38,57",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 57
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 58
+      },
+      "object_id": "coc_swal@38,58",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 58
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 59
+      },
+      "object_id": "coc_swal@38,59",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 59
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 60
+      },
+      "object_id": "coc_swal@38,60",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 60
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 61
+      },
+      "object_id": "coc_swal@38,61",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 61
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 62
+      },
+      "object_id": "coc_swal@38,62",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 62
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 63
+      },
+      "object_id": "coc_swal@38,63",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 63
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 64
+      },
+      "object_id": "coc_swal@38,64",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 64
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 65
+      },
+      "object_id": "coc_swal@38,65",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 65
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 66
+      },
+      "object_id": "coc_swal@38,66",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 66
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 67
+      },
+      "object_id": "coc_swal@38,67",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 67
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 68
+      },
+      "object_id": "coc_swal@38,68",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 68
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 69
+      },
+      "object_id": "coc_swal@38,69",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 69
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 38,
+        "y": 70
+      },
+      "object_id": "coc_swal@38,70",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH11",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 38,
+      "y": 70
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 50
+      },
+      "object_id": "coc_swal@42,50",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 50
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 51
+      },
+      "object_id": "coc_swal@42,51",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 51
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 52
+      },
+      "object_id": "coc_swal@42,52",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 52
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 53
+      },
+      "object_id": "coc_swal@42,53",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 53
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 54
+      },
+      "object_id": "coc_swal@42,54",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 54
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 55
+      },
+      "object_id": "coc_swal@42,55",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 55
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 56
+      },
+      "object_id": "coc_swal@42,56",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 56
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 57
+      },
+      "object_id": "coc_swal@42,57",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 57
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 58
+      },
+      "object_id": "coc_swal@42,58",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 58
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 59
+      },
+      "object_id": "coc_swal@42,59",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 59
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 60
+      },
+      "object_id": "coc_swal@42,60",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 60
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 61
+      },
+      "object_id": "coc_swal@42,61",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 61
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 62
+      },
+      "object_id": "coc_swal@42,62",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 62
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 63
+      },
+      "object_id": "coc_swal@42,63",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 63
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 64
+      },
+      "object_id": "coc_swal@42,64",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 64
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 65
+      },
+      "object_id": "coc_swal@42,65",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 65
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 66
+      },
+      "object_id": "coc_swal@42,66",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 66
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 67
+      },
+      "object_id": "coc_swal@42,67",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 67
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 68
+      },
+      "object_id": "coc_swal@42,68",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 68
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 69
+      },
+      "object_id": "coc_swal@42,69",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 69
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 42,
+        "y": 70
+      },
+      "object_id": "coc_swal@42,70",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 42,
+      "y": 70
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 10,
+        "y": 38
+      },
+      "object_id": "coc_swal@10,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 10,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 11,
+        "y": 38
+      },
+      "object_id": "coc_swal@11,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 11,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 12,
+        "y": 38
+      },
+      "object_id": "coc_swal@12,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 12,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 13,
+        "y": 38
+      },
+      "object_id": "coc_swal@13,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 13,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 14,
+        "y": 38
+      },
+      "object_id": "coc_swal@14,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 14,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 15,
+        "y": 38
+      },
+      "object_id": "coc_swal@15,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 15,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 16,
+        "y": 38
+      },
+      "object_id": "coc_swal@16,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 16,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 17,
+        "y": 38
+      },
+      "object_id": "coc_swal@17,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 17,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 18,
+        "y": 38
+      },
+      "object_id": "coc_swal@18,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 18,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 19,
+        "y": 38
+      },
+      "object_id": "coc_swal@19,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 19,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 20,
+        "y": 38
+      },
+      "object_id": "coc_swal@20,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 20,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 21,
+        "y": 38
+      },
+      "object_id": "coc_swal@21,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 21,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 22,
+        "y": 38
+      },
+      "object_id": "coc_swal@22,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 22,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 23,
+        "y": 38
+      },
+      "object_id": "coc_swal@23,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 23,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 24,
+        "y": 38
+      },
+      "object_id": "coc_swal@24,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 24,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 25,
+        "y": 38
+      },
+      "object_id": "coc_swal@25,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 25,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 26,
+        "y": 38
+      },
+      "object_id": "coc_swal@26,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 26,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 27,
+        "y": 38
+      },
+      "object_id": "coc_swal@27,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 27,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 28,
+        "y": 38
+      },
+      "object_id": "coc_swal@28,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 28,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 29,
+        "y": 38
+      },
+      "object_id": "coc_swal@29,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 29,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 30,
+        "y": 38
+      },
+      "object_id": "coc_swal@30,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 30,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 10,
+        "y": 42
+      },
+      "object_id": "coc_swal@10,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 10,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 11,
+        "y": 42
+      },
+      "object_id": "coc_swal@11,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 11,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 12,
+        "y": 42
+      },
+      "object_id": "coc_swal@12,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 12,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 13,
+        "y": 42
+      },
+      "object_id": "coc_swal@13,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 13,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 14,
+        "y": 42
+      },
+      "object_id": "coc_swal@14,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 14,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 15,
+        "y": 42
+      },
+      "object_id": "coc_swal@15,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 15,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 16,
+        "y": 42
+      },
+      "object_id": "coc_swal@16,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 16,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 17,
+        "y": 42
+      },
+      "object_id": "coc_swal@17,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 17,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 18,
+        "y": 42
+      },
+      "object_id": "coc_swal@18,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 18,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 19,
+        "y": 42
+      },
+      "object_id": "coc_swal@19,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 19,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 20,
+        "y": 42
+      },
+      "object_id": "coc_swal@20,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 20,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 21,
+        "y": 42
+      },
+      "object_id": "coc_swal@21,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 21,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 22,
+        "y": 42
+      },
+      "object_id": "coc_swal@22,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 22,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 23,
+        "y": 42
+      },
+      "object_id": "coc_swal@23,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 23,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 24,
+        "y": 42
+      },
+      "object_id": "coc_swal@24,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 24,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 25,
+        "y": 42
+      },
+      "object_id": "coc_swal@25,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 25,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 26,
+        "y": 42
+      },
+      "object_id": "coc_swal@26,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 26,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 27,
+        "y": 42
+      },
+      "object_id": "coc_swal@27,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 27,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 28,
+        "y": 42
+      },
+      "object_id": "coc_swal@28,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 28,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 29,
+        "y": 42
+      },
+      "object_id": "coc_swal@29,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 29,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 30,
+        "y": 42
+      },
+      "object_id": "coc_swal@30,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 30,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 50,
+        "y": 38
+      },
+      "object_id": "coc_swal@50,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 50,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 51,
+        "y": 38
+      },
+      "object_id": "coc_swal@51,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 51,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 52,
+        "y": 38
+      },
+      "object_id": "coc_swal@52,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 52,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 53,
+        "y": 38
+      },
+      "object_id": "coc_swal@53,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 53,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 54,
+        "y": 38
+      },
+      "object_id": "coc_swal@54,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 54,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 55,
+        "y": 38
+      },
+      "object_id": "coc_swal@55,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 55,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 56,
+        "y": 38
+      },
+      "object_id": "coc_swal@56,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 56,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 57,
+        "y": 38
+      },
+      "object_id": "coc_swal@57,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 57,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 58,
+        "y": 38
+      },
+      "object_id": "coc_swal@58,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 58,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 59,
+        "y": 38
+      },
+      "object_id": "coc_swal@59,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 59,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 60,
+        "y": 38
+      },
+      "object_id": "coc_swal@60,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 60,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 61,
+        "y": 38
+      },
+      "object_id": "coc_swal@61,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 61,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 62,
+        "y": 38
+      },
+      "object_id": "coc_swal@62,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 62,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 63,
+        "y": 38
+      },
+      "object_id": "coc_swal@63,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 63,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 64,
+        "y": 38
+      },
+      "object_id": "coc_swal@64,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 64,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 65,
+        "y": 38
+      },
+      "object_id": "coc_swal@65,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 65,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 66,
+        "y": 38
+      },
+      "object_id": "coc_swal@66,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 66,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 67,
+        "y": 38
+      },
+      "object_id": "coc_swal@67,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 67,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 68,
+        "y": 38
+      },
+      "object_id": "coc_swal@68,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 68,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 69,
+        "y": 38
+      },
+      "object_id": "coc_swal@69,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 69,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 70,
+        "y": 38
+      },
+      "object_id": "coc_swal@70,38",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH00",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 70,
+      "y": 38
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 50,
+        "y": 42
+      },
+      "object_id": "coc_swal@50,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 50,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 51,
+        "y": 42
+      },
+      "object_id": "coc_swal@51,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 51,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 52,
+        "y": 42
+      },
+      "object_id": "coc_swal@52,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 52,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 53,
+        "y": 42
+      },
+      "object_id": "coc_swal@53,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 53,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 54,
+        "y": 42
+      },
+      "object_id": "coc_swal@54,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 54,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 55,
+        "y": 42
+      },
+      "object_id": "coc_swal@55,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 55,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 56,
+        "y": 42
+      },
+      "object_id": "coc_swal@56,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 56,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 57,
+        "y": 42
+      },
+      "object_id": "coc_swal@57,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 57,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 58,
+        "y": 42
+      },
+      "object_id": "coc_swal@58,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 58,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 59,
+        "y": 42
+      },
+      "object_id": "coc_swal@59,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 59,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 60,
+        "y": 42
+      },
+      "object_id": "coc_swal@60,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 60,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 61,
+        "y": 42
+      },
+      "object_id": "coc_swal@61,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 61,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 62,
+        "y": 42
+      },
+      "object_id": "coc_swal@62,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 62,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 63,
+        "y": 42
+      },
+      "object_id": "coc_swal@63,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 63,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 64,
+        "y": 42
+      },
+      "object_id": "coc_swal@64,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 64,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 65,
+        "y": 42
+      },
+      "object_id": "coc_swal@65,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 65,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 66,
+        "y": 42
+      },
+      "object_id": "coc_swal@66,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 66,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 67,
+        "y": 42
+      },
+      "object_id": "coc_swal@67,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 67,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 68,
+        "y": 42
+      },
+      "object_id": "coc_swal@68,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 68,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 69,
+        "y": 42
+      },
+      "object_id": "coc_swal@69,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 69,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 70,
+        "y": 42
+      },
+      "object_id": "coc_swal@70,42",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 70,
+      "y": 42
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 34,
+        "y": 34
+      },
+      "object_id": "coc_bush@34,34",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 34,
+      "y": 34
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 35,
+        "y": 34
+      },
+      "object_id": "coc_tree@35,34",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 35,
+      "y": 34
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 36,
+        "y": 34
+      },
+      "object_id": "coc_tree@36,34",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 36,
+      "y": 34
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 36,
+        "y": 35
+      },
+      "object_id": "coc_bush@36,35",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 36,
+      "y": 35
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 35,
+        "y": 35
+      },
+      "object_id": "coc_bush@35,35",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 35,
+      "y": 35
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 34,
+        "y": 35
+      },
+      "object_id": "coc_tree@34,35",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 34,
+      "y": 35
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 34,
+        "y": 36
+      },
+      "object_id": "coc_tree@34,36",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 34,
+      "y": 36
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 35,
+        "y": 36
+      },
+      "object_id": "coc_tree@35,36",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 35,
+      "y": 36
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 36,
+        "y": 36
+      },
+      "object_id": "coc_bush@36,36",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 36,
+      "y": 36
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 44,
+        "y": 34
+      },
+      "object_id": "coc_tree@44,34",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 44,
+      "y": 34
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 45,
+        "y": 34
+      },
+      "object_id": "coc_tree@45,34",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 45,
+      "y": 34
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 46,
+        "y": 34
+      },
+      "object_id": "coc_tree@46,34",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 46,
+      "y": 34
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 46,
+        "y": 35
+      },
+      "object_id": "coc_bush@46,35",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 46,
+      "y": 35
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 45,
+        "y": 35
+      },
+      "object_id": "coc_tree@45,35",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 45,
+      "y": 35
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 44,
+        "y": 35
+      },
+      "object_id": "coc_tree@44,35",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 44,
+      "y": 35
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 44,
+        "y": 36
+      },
+      "object_id": "coc_tree@44,36",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 44,
+      "y": 36
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 45,
+        "y": 36
+      },
+      "object_id": "coc_tree@45,36",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 45,
+      "y": 36
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 46,
+        "y": 36
+      },
+      "object_id": "coc_tree@46,36",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 46,
+      "y": 36
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 34,
+        "y": 44
+      },
+      "object_id": "coc_tree@34,44",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 34,
+      "y": 44
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 35,
+        "y": 44
+      },
+      "object_id": "coc_bush@35,44",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 35,
+      "y": 44
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 36,
+        "y": 44
+      },
+      "object_id": "coc_tree@36,44",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 36,
+      "y": 44
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 36,
+        "y": 45
+      },
+      "object_id": "coc_tree@36,45",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 36,
+      "y": 45
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 35,
+        "y": 45
+      },
+      "object_id": "coc_tree@35,45",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 35,
+      "y": 45
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 34,
+        "y": 45
+      },
+      "object_id": "coc_bush@34,45",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 34,
+      "y": 45
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 34,
+        "y": 46
+      },
+      "object_id": "coc_tree@34,46",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 34,
+      "y": 46
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 35,
+        "y": 46
+      },
+      "object_id": "coc_bush@35,46",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 35,
+      "y": 46
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 36,
+        "y": 46
+      },
+      "object_id": "coc_tree@36,46",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 36,
+      "y": 46
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 44,
+        "y": 44
+      },
+      "object_id": "coc_tree@44,44",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 44,
+      "y": 44
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 45,
+        "y": 44
+      },
+      "object_id": "coc_tree@45,44",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 45,
+      "y": 44
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 46,
+        "y": 44
+      },
+      "object_id": "coc_tree@46,44",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 46,
+      "y": 44
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 46,
+        "y": 45
+      },
+      "object_id": "coc_tree@46,45",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 46,
+      "y": 45
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 45,
+        "y": 45
+      },
+      "object_id": "coc_tree@45,45",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 45,
+      "y": 45
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 44,
+        "y": 45
+      },
+      "object_id": "coc_tree@44,45",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 44,
+      "y": 45
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 44,
+        "y": 46
+      },
+      "object_id": "coc_tree@44,46",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 44,
+      "y": 46
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 45,
+        "y": 46
+      },
+      "object_id": "coc_tree@45,46",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 45,
+      "y": 46
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 46,
+        "y": 46
+      },
+      "object_id": "coc_tree@46,46",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 46,
+      "y": 46
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 12,
+        "y": 12
+      },
+      "object_id": "coc_bush@12,12",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 12,
+      "y": 12
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 13,
+        "y": 19
+      },
+      "object_id": "coc_swal@13,19",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 13,
+      "y": 19
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 13,
+        "y": 20
+      },
+      "object_id": "coc_bg01@13,20",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 13,
+      "y": 20
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 14,
+        "y": 34
+      },
+      "object_id": "coc_bush@14,34",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 14,
+      "y": 34
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 16,
+        "y": 21
+      },
+      "object_id": "coc_bush@16,21",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 16,
+      "y": 21
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 16,
+        "y": 34
+      },
+      "object_id": "coc_bush@16,34",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 16,
+      "y": 34
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 18,
+        "y": 29
+      },
+      "object_id": "coc_bush@18,29",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 18,
+      "y": 29
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 22,
+        "y": 12
+      },
+      "object_id": "coc_bg01@22,12",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 22,
+      "y": 12
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 22,
+        "y": 22
+      },
+      "object_id": "coc_tree@22,22",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 22,
+      "y": 22
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 22,
+        "y": 23
+      },
+      "object_id": "coc_tree@22,23",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 22,
+      "y": 23
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 24,
+        "y": 34
+      },
+      "object_id": "coc_tree@24,34",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 24,
+      "y": 34
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 25,
+        "y": 16
+      },
+      "object_id": "coc_bush@25,16",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 25,
+      "y": 16
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 25,
+        "y": 22
+      },
+      "object_id": "coc_tree@25,22",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 25,
+      "y": 22
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 27,
+        "y": 15
+      },
+      "object_id": "coc_bg01@27,15",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 27,
+      "y": 15
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 29,
+        "y": 13
+      },
+      "object_id": "coc_tree@29,13",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 29,
+      "y": 13
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 29,
+        "y": 30
+      },
+      "object_id": "coc_bush@29,30",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 29,
+      "y": 30
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 29,
+        "y": 31
+      },
+      "object_id": "coc_bush@29,31",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 29,
+      "y": 31
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 30,
+        "y": 21
+      },
+      "object_id": "coc_bush@30,21",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 30,
+      "y": 21
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 33,
+        "y": 16
+      },
+      "object_id": "coc_bush@33,16",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 33,
+      "y": 16
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 46,
+        "y": 18
+      },
+      "object_id": "coc_bg01@46,18",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 46,
+      "y": 18
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 47,
+        "y": 32
+      },
+      "object_id": "coc_bg01@47,32",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 47,
+      "y": 32
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 49,
+        "y": 14
+      },
+      "object_id": "coc_tree@49,14",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 49,
+      "y": 14
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 49,
+        "y": 16
+      },
+      "object_id": "coc_bush@49,16",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 49,
+      "y": 16
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 49,
+        "y": 17
+      },
+      "object_id": "coc_tree@49,17",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 49,
+      "y": 17
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 50,
+        "y": 13
+      },
+      "object_id": "coc_tree@50,13",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 50,
+      "y": 13
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 50,
+        "y": 19
+      },
+      "object_id": "coc_bush@50,19",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 50,
+      "y": 19
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 52,
+        "y": 14
+      },
+      "object_id": "coc_bush@52,14",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 52,
+      "y": 14
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 52,
+        "y": 23
+      },
+      "object_id": "coc_bush@52,23",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 52,
+      "y": 23
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 56,
+        "y": 14
+      },
+      "object_id": "coc_bg01@56,14",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 56,
+      "y": 14
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 56,
+        "y": 26
+      },
+      "object_id": "coc_tree@56,26",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 56,
+      "y": 26
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 57,
+        "y": 16
+      },
+      "object_id": "coc_bush@57,16",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 57,
+      "y": 16
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 57,
+        "y": 18
+      },
+      "object_id": "coc_tree@57,18",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 57,
+      "y": 18
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 57,
+        "y": 30
+      },
+      "object_id": "coc_bg01@57,30",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 57,
+      "y": 30
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 58,
+        "y": 23
+      },
+      "object_id": "coc_tree@58,23",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 58,
+      "y": 23
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 58,
+        "y": 29
+      },
+      "object_id": "coc_bg01@58,29",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 58,
+      "y": 29
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 59,
+        "y": 17
+      },
+      "object_id": "coc_bg01@59,17",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 59,
+      "y": 17
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 60,
+        "y": 23
+      },
+      "object_id": "coc_bush@60,23",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 60,
+      "y": 23
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 60,
+        "y": 33
+      },
+      "object_id": "coc_bg01@60,33",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 60,
+      "y": 33
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 61,
+        "y": 15
+      },
+      "object_id": "coc_bush@61,15",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 61,
+      "y": 15
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 61,
+        "y": 31
+      },
+      "object_id": "coc_bush@61,31",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 61,
+      "y": 31
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 63,
+        "y": 18
+      },
+      "object_id": "coc_bush@63,18",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 63,
+      "y": 18
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 63,
+        "y": 20
+      },
+      "object_id": "coc_bg01@63,20",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 63,
+      "y": 20
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 64,
+        "y": 17
+      },
+      "object_id": "coc_tree@64,17",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 64,
+      "y": 17
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 64,
+        "y": 28
+      },
+      "object_id": "coc_tree@64,28",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 64,
+      "y": 28
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 64,
+        "y": 29
+      },
+      "object_id": "coc_swal@64,29",
+      "object_type": "coc_swal",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "WH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_swal",
+      "x": 64,
+      "y": 29
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 64,
+        "y": 32
+      },
+      "object_id": "coc_tree@64,32",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 64,
+      "y": 32
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 66,
+        "y": 26
+      },
+      "object_id": "coc_bg01@66,26",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 66,
+      "y": 26
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 66,
+        "y": 32
+      },
+      "object_id": "coc_bg01@66,32",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 66,
+      "y": 32
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 67,
+        "y": 25
+      },
+      "object_id": "coc_bush@67,25",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 67,
+      "y": 25
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 68,
+        "y": 28
+      },
+      "object_id": "coc_bush@68,28",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 68,
+      "y": 28
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 12,
+        "y": 52
+      },
+      "object_id": "coc_bg01@12,52",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 12,
+      "y": 52
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 14,
+        "y": 62
+      },
+      "object_id": "coc_bush@14,62",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 14,
+      "y": 62
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 17,
+        "y": 66
+      },
+      "object_id": "coc_tree@17,66",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 17,
+      "y": 66
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 18,
+        "y": 49
+      },
+      "object_id": "coc_tree@18,49",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 18,
+      "y": 49
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 19,
+        "y": 56
+      },
+      "object_id": "coc_bush@19,56",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 19,
+      "y": 56
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 20,
+        "y": 53
+      },
+      "object_id": "coc_bg01@20,53",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 20,
+      "y": 53
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 24,
+        "y": 51
+      },
+      "object_id": "coc_tree@24,51",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 24,
+      "y": 51
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 26,
+        "y": 54
+      },
+      "object_id": "coc_bush@26,54",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 26,
+      "y": 54
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 26,
+        "y": 58
+      },
+      "object_id": "coc_tree@26,58",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 26,
+      "y": 58
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 28,
+        "y": 63
+      },
+      "object_id": "coc_bush@28,63",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 28,
+      "y": 63
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 30,
+        "y": 49
+      },
+      "object_id": "coc_bush@30,49",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 30,
+      "y": 49
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 30,
+        "y": 68
+      },
+      "object_id": "coc_bg01@30,68",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 30,
+      "y": 68
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 31,
+        "y": 52
+      },
+      "object_id": "coc_bush@31,52",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 31,
+      "y": 52
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 31,
+        "y": 54
+      },
+      "object_id": "coc_bg01@31,54",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 31,
+      "y": 54
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 31,
+        "y": 63
+      },
+      "object_id": "coc_bush@31,63",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 31,
+      "y": 63
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 34,
+        "y": 60
+      },
+      "object_id": "coc_bg01@34,60",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 34,
+      "y": 60
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 47,
+        "y": 49
+      },
+      "object_id": "coc_bush@47,49",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 47,
+      "y": 49
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 47,
+        "y": 56
+      },
+      "object_id": "coc_bush@47,56",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 47,
+      "y": 56
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 47,
+        "y": 59
+      },
+      "object_id": "coc_bg01@47,59",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 47,
+      "y": 59
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 48,
+        "y": 50
+      },
+      "object_id": "coc_tree@48,50",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 48,
+      "y": 50
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 48,
+        "y": 53
+      },
+      "object_id": "coc_bush@48,53",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 48,
+      "y": 53
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 48,
+        "y": 54
+      },
+      "object_id": "coc_tree@48,54",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 48,
+      "y": 54
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 49,
+        "y": 63
+      },
+      "object_id": "coc_bush@49,63",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 49,
+      "y": 63
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 51,
+        "y": 59
+      },
+      "object_id": "coc_bush@51,59",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 51,
+      "y": 59
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 52,
+        "y": 51
+      },
+      "object_id": "coc_tree@52,51",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 52,
+      "y": 51
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 53,
+        "y": 67
+      },
+      "object_id": "coc_bg01@53,67",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 53,
+      "y": 67
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 53,
+        "y": 68
+      },
+      "object_id": "coc_bush@53,68",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 53,
+      "y": 68
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 55,
+        "y": 56
+      },
+      "object_id": "coc_bush@55,56",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 55,
+      "y": 56
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 60,
+        "y": 67
+      },
+      "object_id": "coc_bg01@60,67",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 60,
+      "y": 67
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 63,
+        "y": 54
+      },
+      "object_id": "coc_tree@63,54",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 63,
+      "y": 54
+    },
+    {
+      "blocks_los": true,
+      "blocks_movement": true,
+      "cover_type": 2,
+      "cover_type_name": "COMPLETE",
+      "grid_position": {
+        "x": 63,
+        "y": 56
+      },
+      "object_id": "coc_tree@63,56",
+      "object_type": "coc_tree",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "TR02",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_tree",
+      "x": 63,
+      "y": 56
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 64,
+        "y": 48
+      },
+      "object_id": "coc_bush@64,48",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 64,
+      "y": 48
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 64,
+        "y": 50
+      },
+      "object_id": "coc_bg01@64,50",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 64,
+      "y": 50
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 64,
+        "y": 58
+      },
+      "object_id": "coc_bg01@64,58",
+      "object_type": "coc_bg01",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BG01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bg01",
+      "x": 64,
+      "y": 58
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 67,
+        "y": 48
+      },
+      "object_id": "coc_bush@67,48",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 67,
+      "y": 48
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 67,
+        "y": 50
+      },
+      "object_id": "coc_bush@67,50",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "BH01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 67,
+      "y": 50
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 67,
+        "y": 54
+      },
+      "object_id": "coc_bush@67,54",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 67,
+      "y": 54
+    },
+    {
+      "blocks_los": false,
+      "blocks_movement": true,
+      "cover_type": 1,
+      "cover_type_name": "MODERATE",
+      "grid_position": {
+        "x": 68,
+        "y": 53
+      },
+      "object_id": "coc_bush@68,53",
+      "object_type": "coc_bush",
+      "provides_cover": true,
+      "source": {
+        "direction": 0,
+        "image": "CW01",
+        "z": 200
+      },
+      "sprite_path": "",
+      "type": "coc_bush",
+      "x": 68,
+      "y": 53
+    }
+  ],
+  "metadata": {
+    "display_name": "Crossroads",
+    "description": "Two roads cross through open farmland",
+    "supported_team_sizes": [
+      1
+    ],
+    "soldiers_per_player": 4
+  },
+  "starting_points": {
+    "USA": {
+      "x": 68,
+      "y": 38
+    },
+    "Germany": {
+      "x": 8,
+      "y": 38
+    }
+  },
+  "team_1_spawn_points": [
+    {
+      "x": 74,
+      "y": 18
+    },
+    {
+      "x": 75,
+      "y": 18
+    },
+    {
+      "x": 74,
+      "y": 19
+    },
+    {
+      "x": 75,
+      "y": 19
+    },
+    {
+      "x": 74,
+      "y": 20
+    },
+    {
+      "x": 75,
+      "y": 20
+    },
+    {
+      "x": 74,
+      "y": 21
+    },
+    {
+      "x": 75,
+      "y": 21
+    }
+  ],
+  "team_2_spawn_points": [
+    {
+      "x": 10,
+      "y": 64
+    },
+    {
+      "x": 11,
+      "y": 64
+    },
+    {
+      "x": 10,
+      "y": 65
+    },
+    {
+      "x": 11,
+      "y": 65
+    },
+    {
+      "x": 10,
+      "y": 66
+    },
+    {
+      "x": 11,
+      "y": 66
+    },
+    {
+      "x": 10,
+      "y": 67
+    },
+    {
+      "x": 11,
+      "y": 67
+    }
+  ],
+  "team_camera_degrees": {
+    "USA": 270,
+    "Germany": 90
+  },
+  "victory_points": [
+    {
+      "name": "The Crossroads",
+      "x": 40,
+      "y": 40,
+      "initial_holder": "Germany",
+      "us_points": 128,
+      "gm_points": 96
+    },
+    {
+      "name": "East Bend",
+      "x": 55,
+      "y": 40,
+      "initial_holder": "USA",
+      "us_points": 96,
+      "gm_points": 128
+    }
+  ],
+  "width": 80,
+  "height": 80
+}

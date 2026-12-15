@@ -41,6 +41,8 @@ var scenario_elapsed_sec: float = 0.0
 var scenario_ended: bool = false
 ## Survival Mode: 1 v All — no time limit; GE reinforcements continue after wipes.
 var survival_mode: bool = false
+## Tutorial Mode: guided step-by-step training on Farm Fight.
+var tutorial_mode: bool = false
 ## Survival: German soldiers eliminated (authoritative kill count).
 var survival_enemies_killed: int = 0
 ## ScenarioEndCause / ScenarioWinner enums (kept separate like OG ScEnd Cause / Winner).
@@ -48,10 +50,14 @@ var end_cause: int = 0
 var winner: int = 0
 ## team_id -> int points from kills (can go negative when losing soldiers).
 var team_kill_points: Dictionary = {}
+## team_id -> int actual kill count (soldiers killed by this team).
+var team_kill_counts: Dictionary = {}
 ## team_id -> int points from held VPs at mission end.
 var team_terrain_points: Dictionary = {}
-## Internal VP poll accumulator (seconds of sim time).
-var _vp_poll_accum_sec: float = 0.0
+## team_id -> int PP earned this match (from server, Phase 13).
+var team_pp_earned: Dictionary = {}
+## VP poll accumulator (seconds of sim time). Used by ScenarioRules.
+var vp_poll_accum_sec: float = 0.0
 ## Set by ScenarioRules when a VP holder flips — Main clears after redraw.
 var vp_holders_dirty: bool = false
 

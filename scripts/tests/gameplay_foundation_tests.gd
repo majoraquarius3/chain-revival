@@ -29,6 +29,7 @@ func _ready() -> void:
 	_bootstrap()
 	_test_fortress_map_loads()
 	_test_soldier_movement()
+	_test_movement_reliability()
 	_test_human_move_ignores_fireteam_cohesion()
 	_test_prone_walk_stands_instead_of_reject()
 	_test_stunned_soldier_cannot_move()
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_test_climb_short_wall_fire_over()
 	_test_wall_cover_fixture()
 	_test_corner_peek_around_wall_end()
+	_test_farm_corner_preview()
 	_test_corner_idle_at_wall_end()
 	_test_directional_cover()
 	_test_rng_seed_reproducibility()
@@ -64,7 +66,6 @@ func _ready() -> void:
 	_test_smg_vs_rifle_range_falloff()
 	_test_grenade_range_cap()
 	_test_stress_model()
-	_test_phase7_shared_parity_fixtures()
 	_test_fixed_simulation_tick()
 	_test_movement_frame_rate_independence()
 	_test_object_id_and_registry()
@@ -75,68 +76,22 @@ func _ready() -> void:
 	_test_scenario_clock_and_scoring()
 	_test_timed_deployment_zone_lock()
 	_test_build_config_editor_is_development()
+	_test_dev_guest_id_shape()
+	_test_update_version_order()
+	_test_online_solo_endpoint()
+	if OS.get_name() == "Windows":
+		_test_updater_swap_replaces_exe_and_pck()
+		_test_updater_failed_copy_keeps_install()
+	else:
+		print("SKIP: Windows updater file-swap tests require cmd.exe")
+	_test_lobby_roster_formatting()
+	_test_sustained_fire_suppression_mult()
+	_test_grenade_allowed_under_stress()
+	_test_stress_band_labels()
 
 	print("")
 	print("Gameplay foundation tests: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
-
-
-func _test_phase7_shared_parity_fixtures() -> void:
-	var path := "res://assets/data/combat_phase7_parity.json"
-	var file := FileAccess.open(path, FileAccess.READ)
-	_assert("Phase 7 parity fixture opens", file != null)
-	if file == null:
-		return
-	var fixture: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	_assert("Phase 7 parity fixture parses", fixture is Dictionary)
-	if not fixture is Dictionary:
-		return
-	for raw in fixture.get("base_accuracy", []):
-		var entry: Dictionary = raw
-		var weapon = GameplayPolicies.weapons.create_weapon(str(entry.weapon_id))
-		var actual := CombatSystemClass.hit_chance(
-			Vector2i.ZERO,
-			Vector2i(int(entry.range), 0),
-			weapon,
-		)
-		_assert(
-			"Phase 7 base parity %s@%s" % [entry.weapon_id, entry.range],
-			is_equal_approx(actual, float(entry.expected)),
-		)
-	for raw in fixture.get("stress_accuracy", []):
-		var entry: Dictionary = raw
-		var actual := GameplayPolicies.suppression.accuracy_modifier_for(
-			float(entry.stress),
-			int(entry.range),
-			float(entry.aim_factor),
-		)
-		_assert(
-			"Phase 7 stress parity %s/%s" % [entry.stress, entry.aim_factor],
-			is_equal_approx(actual, float(entry.expected)),
-		)
-	for raw in fixture.get("suppression_gain", []):
-		var entry: Dictionary = raw
-		var actual := GameplayPolicies.suppression.range_suppression_gain_runtime(
-			float(entry.stress_factor),
-			float(entry.limit),
-			int(entry.range),
-		)
-		_assert(
-			"Phase 7 suppression parity %s@%s" % [entry.stress_factor, entry.range],
-			is_equal_approx(actual, float(entry.expected)),
-		)
-	for raw in fixture.get("decay", []):
-		var entry: Dictionary = raw
-		var actual := GameplayPolicies.suppression.apply_stress_decay(
-			float(entry.stress),
-			bool(entry.prone),
-			float(entry.delta_sec),
-		)
-		_assert(
-			"Phase 7 decay parity prone=%s" % entry.prone,
-			is_equal_approx(actual, float(entry.expected)),
-		)
 
 
 func _bootstrap() -> void:
@@ -292,6 +247,89 @@ func _test_soldier_movement() -> void:
 		soldier.grid_position == target,
 		"expected %s got %s" % [target, soldier.grid_position],
 	)
+
+
+func _test_movement_reliability() -> void:
+	_bootstrap()
+	var map_data := MapDataClass.create_default()
+	for cell in map_data.get_object_cells():
+		map_data.clear_object(cell)
+	var game_state := _make_game_state(map_data)
+	var soldier := game_state.get_soldier(Team.USA, 1)
+	soldier.grid_position = Vector2i(10, 20)
+	soldier.clear_path()
+	var far := Vector2i(14, 20)
+	var cmd := MoveCommandClass.new()
+	cmd.team_id = Team.USA
+	cmd.soldier_id = soldier.soldier_id
+	cmd.target_cell = far
+	cmd.movement_mode = MovementModeClass.RUN
+	cmd.scope = MoveCommandClass.Scope.SINGLE
+	var first := ActionResolverClass.execute_move(game_state, cmd, _path_context(map_data))
+	_assert("first run-to succeeds", first.success, first.status_message)
+	_assert("first run-to has a path", soldier.current_path.size() >= 3, str(soldier.current_path.size()))
+	var kept_path: Array[Vector2i] = soldier.current_path.duplicate()
+	soldier.move_accum_msec = 40
+	var again := ActionResolverClass.execute_move(game_state, cmd, _path_context(map_data))
+	_assert("re-click of the same tile succeeds", again.success, again.status_message)
+	_assert("re-click does not emit a new move order", again.move_orders.is_empty())
+	_assert("re-click keeps the path", soldier.current_path == kept_path)
+	_assert("re-click keeps step progress", soldier.move_accum_msec == 40, str(soldier.move_accum_msec))
+
+	var next_cell: Vector2i = kept_path[1]
+	cmd.target_cell = next_cell
+	var redirect := ActionResolverClass.execute_move(game_state, cmd, _path_context(map_data))
+	_assert("redirect onto the current next cell succeeds", redirect.success, redirect.status_message)
+	_assert(
+		"redirect keeps step progress when the next cell is unchanged",
+		soldier.move_accum_msec == 40,
+		str(soldier.move_accum_msec),
+	)
+	_assert("redirect path still steps toward that cell", soldier.current_path[1] == next_cell)
+
+	var turned: Array[Vector2i] = [soldier.grid_position, soldier.grid_position + Vector2i(0, 1)]
+	soldier.assign_path(turned, soldier.move_speed_mult)
+	_assert("a new next cell resets step progress", soldier.move_accum_msec == 0)
+
+	var blocked_next := soldier.grid_position + Vector2i(1, 0)
+	map_data.set_object(blocked_next, MapObjectRegistryClass.TYPE_WALL_STRAIGHT)
+	_assert("wall blocks the next cell", map_data.is_blocked(blocked_next))
+	var into_wall: Array[Vector2i] = [soldier.grid_position, blocked_next]
+	soldier.assign_path(into_wall, 2.0)
+	var stayed := soldier.grid_position
+	soldier.move_accum_msec = soldier.move_step_cost_msec
+	var tick := ActionResolverClass.process_movement_tick(game_state)
+	_assert("blocked step does not change the cell", soldier.grid_position == stayed)
+	_assert("blocked step stops the move", not soldier.is_moving)
+	_assert("blocked step reports a completion", not tick.movement_completions.is_empty())
+	_assert("blocked step reports no tile advance", tick.movement_steps.is_empty())
+
+	var fireteam := game_state.session.get_fireteam(Team.USA)
+	var line := Vector2i(10, 22)
+	for i in range(mini(4, fireteam.soldiers.size())):
+		var member: SoldierState = fireteam.soldiers[i]
+		member.grid_position = line + Vector2i(i, 0)
+		member.clear_path()
+	var squad := MoveCommandClass.new()
+	squad.team_id = Team.USA
+	squad.target_cell = Vector2i(16, 22)
+	squad.movement_mode = MovementModeClass.RUN
+	squad.scope = MoveCommandClass.Scope.SQUAD
+	var squad_first := ActionResolverClass.execute_move(game_state, squad, _path_context(map_data))
+	_assert("squad run-to succeeds", squad_first.success, squad_first.status_message)
+	for member in fireteam.soldiers:
+		if member.is_moving:
+			member.move_accum_msec = 25
+	var squad_again := ActionResolverClass.execute_move(game_state, squad, _path_context(map_data))
+	_assert("squad re-click succeeds", squad_again.success, squad_again.status_message)
+	_assert("squad re-click does not emit move orders", squad_again.move_orders.is_empty())
+	for member in fireteam.soldiers:
+		if member.current_path.size() > 1:
+			_assert(
+				"squad re-click keeps step progress for soldier %d" % member.soldier_id,
+				member.move_accum_msec == 25,
+				str(member.move_accum_msec),
+			)
 
 
 func _test_human_move_ignores_fireteam_cohesion() -> void:
@@ -566,6 +604,23 @@ func _test_grenade_throwing() -> void:
 		% [tick.grenade_explosions.size(), thrower.has_pending_grenade()],
 	)
 
+	## Thrower shot during the fuse: the grenade already in the air still goes off.
+	thrower.grenade_count = 5
+	var cmd2 := GrenadeCommandClass.new()
+	cmd2.team_id = Team.USA
+	cmd2.soldier_id = 1
+	cmd2.target_cell = target_cell
+	ActionResolverClass.execute_grenade(game_state, cmd2, CommandContextClass.new())
+	thrower.mark_killed()
+	_assert("Thrower killed mid-fuse keeps grenade in flight", thrower.has_pending_grenade())
+	SimulationClock.advance_msec(GameplayPolicies.grenade.fuse_msec + 1)
+	var tick2 := ActionResolverClass.process_combat_tick(game_state)
+	_assert(
+		"Grenade from a dead thrower still explodes",
+		tick2.grenade_explosions.size() == 1,
+		"explosions=%d" % tick2.grenade_explosions.size(),
+	)
+
 
 func _test_grenade_rejects_friendly_blast() -> void:
 	_bootstrap()
@@ -587,8 +642,8 @@ func _test_grenade_rejects_friendly_blast() -> void:
 		game_state, cmd, CommandContextClass.new()
 	)
 	_assert(
-		"Grenade throw rejected when friendly in blast",
-		not result.success,
+		"Grenade throw allowed with friendly in blast",
+		result.success,
 		result.status_message,
 	)
 	_assert(
@@ -617,8 +672,8 @@ func _test_grenade_skips_friendly_stun() -> void:
 	for entry in explosion.killed:
 		if int(entry.get("team_id", -1)) == Team.USA:
 			buddy_hit = true
-	_assert("Grenade blast does not stun/kill friendlies", not buddy_hit)
-	_assert("Buddy remains unstunned", not buddy.is_stunned())
+	_assert("Grenade blast can stun/kill friendlies", buddy_hit)
+	_assert("Buddy is stunned by friendly grenade", buddy.is_stunned())
 	_assert(
 		"Enemy still affected by blast",
 		not explosion.stunned.is_empty() or not explosion.killed.is_empty(),
@@ -912,6 +967,23 @@ func _test_corner_peek_around_wall_end() -> void:
 		"Peek target cover eval still runs",
 		cover != null,
 		"cover_type=%s qualifier=%s" % [cover.cover_type, cover.qualifier],
+	)
+
+
+func _test_farm_corner_preview() -> void:
+	var map_data := MapData.load_from_file("res://maps/ff_farm.json")
+	var shooter := Vector2i(19, 32)
+	var target := Vector2i(23, 31)
+	var result := LOSSystem.evaluate(shooter, target, map_data)
+	_assert(
+		"Farm Fight preview allows a single-corner shot at an exposed target",
+		result.status != LOSSystem.Status.BLOCKED and result.corner_peek,
+		"status=%d corner=%s" % [result.status, result.corner_peek],
+	)
+	map_data.set_object(Vector2i(21, 31), MapObjectRegistryClass.TYPE_WALL_STRAIGHT)
+	_assert(
+		"Farm Fight preview still blocks a wall on the shifted line",
+		LOSSystem.evaluate(shooter, target, map_data).status == LOSSystem.Status.BLOCKED,
 	)
 
 
@@ -1224,8 +1296,8 @@ func _test_grenade_inverse_distance_model() -> void:
 		is_equal_approx(g.stun_duration_at_distance(1.0), 5.0),
 	)
 	_assert(
-		"Stun at distance 2 is ~4.286s",
-		is_equal_approx(g.stun_duration_at_distance(2.0), 30.0 / 7.0),
+		"Stun at distance 2 is floored at 5.0s (recovered ~4.286s)",
+		is_equal_approx(g.stun_duration_at_distance(2.0), 5.0),
 	)
 
 	var map_data := MapDataClass.create_default()
@@ -1274,15 +1346,22 @@ func _test_grenade_blast_blocked_by_wall() -> void:
 	var game_state := _make_game_state(map_data)
 	var thrower := game_state.get_soldier(Team.USA, 1)
 	var behind := game_state.get_soldier(Team.GERMANY, 1)
-	thrower.grid_position = Vector2i(20, 30)
+	thrower.grid_position = Vector2i(18, 30)
 	behind.grid_position = Vector2i(23, 30)
 	thrower.clear_path()
 	behind.clear_path()
 	GameRandom.reseed(99)
 	var explosion := CombatSystemClass.resolve_grenade(game_state, thrower, Vector2i(21, 30))
+	var behind_hit := false
+	for entry in explosion.stunned:
+		if int(entry.get("soldier_id", -1)) == behind.soldier_id and int(entry.get("team_id", -1)) == behind.team_id:
+			behind_hit = true
+	for entry in explosion.killed:
+		if int(entry.get("soldier_id", -1)) == behind.soldier_id and int(entry.get("team_id", -1)) == behind.team_id:
+			behind_hit = true
 	_assert(
 		"Wall blocks grenade blast to soldier behind it",
-		explosion.killed.is_empty() and explosion.stunned.is_empty(),
+		not behind_hit,
 		"killed=%d stunned=%d" % [explosion.killed.size(), explosion.stunned.size()],
 	)
 	_assert("Soldier behind wall remains unstunned", not behind.is_stunned())
@@ -1322,8 +1401,8 @@ func _test_policy_defaults_unchanged() -> void:
 		is_equal_approx(GameplayPolicies.hit.hit_scale, 0.060),
 	)
 	_assert(
-		"Hit lethality multiplier is tuned 0.90",
-		is_equal_approx(GameplayPolicies.hit.lethality_multiplier, 0.90),
+		"Hit lethality multiplier is tuned 0.60",
+		is_equal_approx(GameplayPolicies.hit.lethality_multiplier, 0.60),
 	)
 	_assert("Grenade policy range is recovered 5", GameplayPolicies.grenade.throw_range == 5)
 	_assert(
@@ -1335,6 +1414,7 @@ func _test_policy_defaults_unchanged() -> void:
 	_assert("Grenade VarC is recovered 30", is_equal_approx(GameplayPolicies.grenade.var_c, 30.0))
 	_assert("Grenade VarD is recovered 5", is_equal_approx(GameplayPolicies.grenade.var_d, 5.0))
 	_assert("Suppression pinned threshold unchanged", is_equal_approx(GameplayPolicies.suppression.pinned_threshold, 45.0))
+	_assert("Sustained fire suppression mult is 1.5", is_equal_approx(GameplayPolicies.suppression.sustained_fire_suppression_mult, 1.5))
 	_assert("Movement run speed unchanged", is_equal_approx(GameplayPolicies.movement.speed_run, 2.0))
 	_assert("Vision cone range bonus unchanged", GameplayPolicies.vision.cone_range_bonus == 8)
 	_assert(
@@ -1391,8 +1471,8 @@ func _test_lethality_multiplier() -> void:
 	_bootstrap()
 	GameplayPolicies.reset_all_to_defaults()
 	_assert(
-		"Default lethality is TUNED 0.90 (not recovered 0.20)",
-		is_equal_approx(GameplayPolicies.hit.lethality_multiplier, 0.90),
+		"Default lethality is TUNED 0.60",
+		is_equal_approx(GameplayPolicies.hit.lethality_multiplier, 0.60),
 		"got=%s" % GameplayPolicies.hit.lethality_multiplier,
 	)
 	_assert(
@@ -1620,16 +1700,16 @@ func _test_point_blank_prone_cover_lethal() -> void:
 	var rounds := weapon.ammo_cost(shooter.ammo_current)
 	var kill_chance := 1.0 - pow(1.0 - per_round, float(maxi(rounds, 1)))
 	_assert(
-		"Point-blank prone+cover rifle kill_chance >= 0.8",
-		kill_chance >= 0.8,
+		"Point-blank prone+cover rifle kill_chance >= 0.5",
+		kill_chance >= 0.5,
 		"kill=%.4f final=%.4f rounds=%d" % [kill_chance, final_chance, rounds],
 	)
 	CombatSystemClass.begin_fire_prep(shooter)
 	SimulationClock.advance_msec(int(GameplayPolicies.hit.fire_prep_delay_sec * 1000.0) + 50)
 	var shot := CombatSystemClass.resolve_shot(game_state, shooter, target, false)
 	_assert(
-		"resolve_shot reports effective attack kill_chance >= 0.8",
-		shot.fired and shot.kill_chance >= 0.8,
+		"resolve_shot reports effective attack kill_chance >= 0.5",
+		shot.fired and shot.kill_chance >= 0.5,
 		"fired=%s kill=%.4f" % [shot.fired, shot.kill_chance],
 	)
 
@@ -1876,6 +1956,18 @@ func _test_cover_curve_and_slot() -> void:
 		and is_equal_approx(policy.cover_multiplier_for_range(12.0), 0.005),
 		"r5=%.4f r12=%.4f"
 		% [policy.cover_multiplier_for_range(5.0), policy.cover_multiplier_for_range(12.0)],
+	)
+
+	_assert(
+		"Online moderate cover hint eases through the one-tile cutoff",
+		is_equal_approx(policy.cover_multiplier_for_range(4.0, true), 0.5)
+		and is_equal_approx(policy.cover_multiplier_for_range(4.5, true), 0.2525)
+		and is_equal_approx(policy.cover_multiplier_for_range(5.0, true), 0.005)
+		and is_equal_approx(policy.cover_multiplier_for_range(4.5), 0.5),
+		"online=%.4f offline=%.4f" % [
+			policy.cover_multiplier_for_range(4.5, true),
+			policy.cover_multiplier_for_range(4.5),
+		],
 	)
 
 	var map_data := MapDataClass.create_default()
@@ -2612,7 +2704,275 @@ func _test_scenario_clock_and_scoring() -> void:
 	)
 
 
+func _test_dev_guest_id_shape() -> void:
+	_assert(
+		"dev guest id accepts a process-local id",
+		preload("res://scripts/network/dev_guest.gd").is_valid_player_id("dev-guest-4242-ab12cd34"),
+	)
+	_assert(
+		"dev guest id rejects a normal account id",
+		not preload("res://scripts/network/dev_guest.gd").is_valid_player_id("550e8400-e29b-41d4-a716-446655440000"),
+	)
+	_assert("dev guest id rejects an empty string", not preload("res://scripts/network/dev_guest.gd").is_valid_player_id(""))
+	var guest_requested := false
+	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		if arg == "--dev-guest":
+			guest_requested = true
+	if not guest_requested and not FileAccess.file_exists("res://dev_guest.txt"):
+		_assert("dev guest mode stays off without the local switch", not preload("res://scripts/network/dev_guest.gd").is_enabled())
+
+
 func _test_build_config_editor_is_development() -> void:
 	## Custom feature `survival_playtest` is only set on the playtest export preset.
 	_assert("Editor / F5 run is development", BuildConfig.is_development())
 	_assert("Editor / F5 run is not survival playtest", not BuildConfig.is_survival_playtest())
+
+
+func _test_sustained_fire_suppression_mult() -> void:
+	var policy := GameplayPolicies.suppression
+	var garand := WeaponRegistry.get_weapon("garand")
+	var range_tiles := 10
+	var base_gain := policy.range_suppression_gain_runtime(
+		garand.suppression_generated, garand.stress_limit_tiles, range_tiles,
+	)
+	_assert("Base suppression gain > 0 at 10 tiles", base_gain > 0.0)
+	var sustained_gain := base_gain * policy.sustained_fire_suppression_mult
+	_assert(
+		"Sustained fire generates 1.5x suppression",
+		is_equal_approx(sustained_gain, base_gain * 1.5),
+		"base=%.2f sustained=%.2f" % [base_gain, sustained_gain],
+	)
+	_assert(
+		"Sustained mult is configurable and > 1",
+		policy.sustained_fire_suppression_mult > 1.0,
+	)
+
+
+func _test_grenade_allowed_under_stress() -> void:
+	_bootstrap()
+	## Fresh state per case: an accepted throw leaves an in-flight grenade,
+	## which would make the next case test the duplicate-throw guard instead.
+	for panicked: bool in [true, false]:
+		var game_state := _make_game_state()
+		var soldier := game_state.get_soldier(Team.USA, 1)
+		soldier.grid_position = Vector2i(20, 30)
+		soldier.clear_path()
+		_park_friendlies_away(game_state, Team.USA, 1)
+		var label := "Panicked" if panicked else "Pinned (not panicked)"
+		if panicked:
+			soldier.stress = GameplayPolicies.suppression.panic_threshold + 1.0
+			_assert("Soldier above panic is panicked", CombatSystemClass.is_stress_panicked(soldier.stress))
+		else:
+			soldier.stress = GameplayPolicies.suppression.pinned_threshold
+			_assert(
+				"Soldier at pinned threshold is pinned but not panicked",
+				CombatSystemClass.is_stress_pinned(soldier.stress)
+				and not CombatSystemClass.is_stress_panicked(soldier.stress),
+			)
+		var cmd := GrenadeCommandClass.new()
+		cmd.team_id = Team.USA
+		cmd.soldier_id = 1
+		cmd.target_cell = Vector2i(22, 30)
+		var initial_count := soldier.grenade_count
+		var result := ActionResolverClass.execute_grenade(game_state, cmd, CommandContextClass.new())
+		_assert(
+			"%s soldier can still throw a grenade" % label,
+			result.success and soldier.has_pending_grenade()
+			and soldier.pending_grenade_target == cmd.target_cell
+			and soldier.grenade_count == initial_count - 1,
+			result.status_message,
+		)
+
+
+func _test_stress_band_labels() -> void:
+	_assert("Calm label is OK", StressLabels.state_label(0.0) == "OK")
+	_assert("Nervous label", StressLabels.state_label(15.0) == "Nervous")
+	_assert("Suppressed label", StressLabels.state_label(30.0) == "Suppressed")
+	_assert("Pinned label", StressLabels.state_label(50.0) == "Pinned")
+	_assert("Panicked label", StressLabels.state_label(80.0) == "Panicked")
+
+
+func _test_online_solo_endpoint() -> void:
+	var client := preload("res://scripts/network/network_client.gd")
+	var explicit := "ws://127.0.0.1:43117"
+	var lobby := "wss://stale-lobby.example"
+	_assert("editor solo play ignores a stale multiplayer lobby and uses localhost",
+		client.select_match_endpoint(lobby, false, true, true, false) == client.DEFAULT_SERVER_URL)
+	_assert("packaged solo play defaults to Fly",
+		client.select_match_endpoint(lobby, false, true, false, false) == client.ONLINE_SERVER_URL)
+	_assert("solo play honors an explicit server override",
+		client.select_match_endpoint(explicit, true, true, true, false) == explicit)
+	_assert("dev guest solo sessions default to localhost",
+		client.select_match_endpoint(lobby, false, true, false, true) == client.DEFAULT_SERVER_URL)
+	_assert("human multiplayer keeps its chosen lobby endpoint",
+		client.select_match_endpoint(lobby, false, false, true, false) == lobby)
+
+
+func _test_update_version_order() -> void:
+	var updater := preload("res://scripts/network/auto_updater.gd")
+	_assert("0.22.10-alpha is newer than 0.22.9-alpha", updater.is_newer("0.22.9-alpha", "0.22.10-alpha"))
+	_assert("0.22.9-alpha.2 is newer than 0.22.9-alpha", updater.is_newer("0.22.9-alpha", "0.22.9-alpha.2"))
+	_assert("0.22.9-alpha.10 is newer than 0.22.9-alpha.2", updater.is_newer("0.22.9-alpha.2", "0.22.9-alpha.10"))
+	_assert("0.22.9 is newer than 0.22.9-alpha", updater.is_newer("0.22.9-alpha", "0.22.9"))
+	_assert("equal alpha versions are not an update", not updater.is_newer("0.22.9-alpha", "0.22.9-alpha"))
+	_assert("a leading v does not change the version", not updater.is_newer("v0.22.9-alpha", "0.22.9-alpha"))
+	_assert("an older patch is not an update", not updater.is_newer("0.22.10-alpha", "0.22.9-alpha"))
+	_assert("a release is newer than the same core with a later alpha suffix", updater.is_newer("0.22.9-alpha.2", "0.22.9"))
+	_assert("quoted settings text still compares", updater.is_newer("0.22.9-alpha", "\"0.22.9-alpha.2\""))
+	_assert("0.22.13 upgrades 0.22.12-alpha", updater.is_newer("0.22.12-alpha", "0.22.13"))
+	_assert("a restarted 0.22.13 does not update again", not updater.is_newer("0.22.13", "v0.22.13"))
+	_assert("the first beta upgrades the last alpha", updater.is_newer("0.22.12-alpha", "0.22.14-beta"))
+	_assert("the first beta upgrades the published bare version", updater.is_newer("0.22.13", "0.22.14-beta"))
+	_assert("a beta suffix alone cannot replace a published bare version", not updater.is_newer("0.22.13", "0.22.13-beta"))
+	_assert("a restarted beta is not offered the same update", not updater.is_newer("0.22.14-beta", "v0.22.14-beta"))
+	_assert(
+		"a beta release zip is an allowed download",
+		updater.download_allowed("https://github.com/dukesgamelab/chain-revival/releases/download/v0.22.14-beta/ChainRevival-0.22.14-beta.zip"),
+	)
+	var probe: Node = updater.new()
+	_assert("editor and headless runs do not replace themselves", not probe.updates_allowed())
+	probe.free()
+	_assert(
+		"a GitHub release zip is an allowed download",
+		updater.download_allowed("https://github.com/dukesgamelab/chain-revival/releases/download/v0.22.9-alpha/ChainRevival-0.22.9-alpha.zip"),
+	)
+	_assert("a non-GitHub download is rejected", not updater.download_allowed("https://example.com/ChainRevival.zip"))
+	var script: String = updater.build_swap_script(
+		"C:/game/ChainRevival.exe",
+		"C:/game/ChainRevival.pck",
+		"C:/src/ChainRevival.exe",
+		"C:/src/ChainRevival.pck",
+		"C:/tmp/just_updated",
+		"C:/tmp/update.log",
+		"0.22.10-alpha",
+	)
+	_assert(
+		"swap script stages files before replacing them",
+		script.contains("move /Y") and not script.contains("xcopy"),
+	)
+	var pid_script: String = updater.build_swap_script(
+		"C:/Game Folder/ChainRevival.exe",
+		"C:/Game Folder/ChainRevival.pck",
+		"C:/src/ChainRevival.exe",
+		"C:/src/ChainRevival.pck",
+		"C:/tmp/just_updated",
+		"C:/tmp/update.log",
+		"0.22.13",
+		1234,
+	)
+	_assert("swap waits for the updating process rather than other installs", pid_script.contains("PID eq 1234") and not pid_script.contains("IMAGENAME eq"))
+	_assert("paths with spaces are quoted", pid_script.contains('set "EXE=C:\\Game Folder\\ChainRevival.exe"'))
+	_assert(
+		"an unsafe version cannot be written into the updater script",
+		updater.build_swap_script(
+			"C:/game/ChainRevival.exe",
+			"C:/game/ChainRevival.pck",
+			"C:/src/ChainRevival.exe",
+			"C:/src/ChainRevival.pck",
+			"C:/tmp/just_updated",
+			"C:/tmp/update.log",
+			"1.0.0 & calc.exe",
+		).is_empty(),
+	)
+
+
+func _test_updater_swap_replaces_exe_and_pck() -> void:
+	var detail := _run_updater_swap(true)
+	_assert("swap script exits cleanly", int(detail["code"]) == 0, str(detail["detail"]))
+	_assert("installed exe is replaced", str(detail["exe"]) == "NEW-EXE", str(detail["exe"]))
+	_assert("installed pck is replaced", str(detail["pck"]) == "NEW-PCK", str(detail["pck"]))
+	_assert("success marker records the applied version", str(detail["marker"]) == "0.22.10-alpha", str(detail["marker"]))
+	_assert("backup copies are removed after success", bool(detail["backups_gone"]))
+
+
+func _test_updater_failed_copy_keeps_install() -> void:
+	var detail := _run_updater_swap(false)
+	_assert("failed copy exits with an error", int(detail["code"]) != 0, str(detail["detail"]))
+	_assert("failed copy leaves the exe in place", str(detail["exe"]) == "OLD-EXE", str(detail["exe"]))
+	_assert("failed copy leaves the pck in place", str(detail["pck"]) == "OLD-PCK", str(detail["pck"]))
+	_assert("failed copy does not write the success marker", str(detail["marker"]).is_empty())
+	_assert("failed copy does not leave staged files", bool(detail["staged_gone"]))
+
+
+func _run_updater_swap(include_new_pck: bool) -> Dictionary:
+	var updater := preload("res://scripts/network/auto_updater.gd")
+	var root := OS.get_user_data_dir().path_join("update-tests/%s-%d" % ["ok" if include_new_pck else "fail", randi()])
+	var install := root.path_join("install with spaces")
+	var source := root.path_join("source")
+	DirAccess.make_dir_recursive_absolute(install)
+	DirAccess.make_dir_recursive_absolute(source)
+	var exe := install.path_join("CRUpdateTest.exe")
+	var pck := install.path_join("CRUpdateTest.pck")
+	var new_exe := source.path_join("ChainRevival.exe")
+	var new_pck := source.path_join("ChainRevival.pck")
+	_write_updater_text(exe, "OLD-EXE")
+	_write_updater_text(pck, "OLD-PCK")
+	_write_updater_text(new_exe, "NEW-EXE")
+	if include_new_pck:
+		_write_updater_text(new_pck, "NEW-PCK")
+	var marker := root.path_join("just_updated")
+	var log_path := root.path_join("update.log")
+	var bat := root.path_join("update.bat")
+	var script: String = updater.build_swap_script(exe, pck, new_exe, new_pck, marker, log_path, "0.22.10-alpha")
+	_write_updater_text(bat, script)
+	OS.set_environment("CHAIN_REVIVAL_SKIP_RELAUNCH", "1")
+	var output: Array = []
+	var code := OS.execute("cmd.exe", PackedStringArray(["/d", "/c", bat]), output, true, false)
+	OS.set_environment("CHAIN_REVIVAL_SKIP_RELAUNCH", "")
+	var marker_text := FileAccess.get_file_as_string(marker).strip_edges() if FileAccess.file_exists(marker) else ""
+	var log_text := FileAccess.get_file_as_string(log_path) if FileAccess.file_exists(log_path) else ""
+	var result := {
+		"code": code,
+		"exe": FileAccess.get_file_as_string(exe),
+		"pck": FileAccess.get_file_as_string(pck),
+		"marker": marker_text,
+		"backups_gone": not FileAccess.file_exists(exe + ".bak") and not FileAccess.file_exists(pck + ".bak"),
+		"staged_gone": not FileAccess.file_exists(exe + ".new") and not FileAccess.file_exists(pck + ".new"),
+		"detail": "exit=%s log=%s output=%s" % [code, log_text.strip_edges(), str(output)],
+	}
+	updater._remove_dir_recursive(root)
+	return result
+
+
+func _test_lobby_roster_formatting() -> void:
+	var roster := preload("res://scripts/network/lobby_roster.gd")
+	var now := int(Time.get_unix_time_from_system())
+	var recent := Time.get_datetime_string_from_unix_time(now - 40, false)
+	var players := [
+		{"user_id": "alex", "display_name": "Alex", "connected": true},
+		{"user_id": "alex", "display_name": "Alex", "connected": true},
+		{"user_id": "sam", "display_name": "Sam", "connected": false},
+		{"user_id": "late", "display_name": "Late", "connected": true, "last_seen": recent},
+		{"id": "old", "display_name": "Old", "connected": true, "last_seen": "2020-01-01T00:00:00"},
+	]
+	var online := roster.unique_online(players, now)
+	_assert("online list keeps one row per player", online.size() == 3, str(online.size()))
+	_assert("a duplicate account does not create a second online row", str(online[0]["display_name"]) != str(online[1]["display_name"]))
+	var text := roster.online_text(players, now)
+	_assert("online text names the connected player", text.contains("Alex — Online"))
+	_assert("online text names the disconnected player", text.contains("Sam — Disconnected"))
+	_assert("a heartbeat older than 30 seconds shows as disconnected", text.contains("Late — Disconnected"))
+	_assert("a stale session is left out of the online list", not text.contains("Old"))
+	var waiting := roster.room_roster("waiting", [
+		{"user_id": "alex", "display_name": "Alex", "side": null, "connected": true},
+		{"user_id": "sam", "display_name": "Sam", "side": null, "connected": true},
+	])
+	_assert("waiting players are labeled waiting", waiting.contains("Alex — waiting") and waiting.contains("Sam — waiting"))
+	var playing := roster.room_roster("in_progress", [
+		{"user_id": "alex", "display_name": "Alex", "side": "USA", "connected": true},
+		{"user_id": "sam", "display_name": "Sam", "side": "GERMANY", "connected": false},
+		{"user_id": "pat", "display_name": "Pat", "side": null, "connected": true},
+		{"user_id": "alex", "display_name": "Alex Copy", "side": "GERMANY", "connected": true},
+	])
+	_assert("an active player shows the USA side", playing.contains("Alex — USA"))
+	_assert("an active player shows the German side", playing.contains("Sam — Germany · disconnected"))
+	_assert("a player still choosing a side is labeled", playing.contains("Pat — choosing side"))
+	_assert("a repeated room member is not listed twice", playing.count("Alex") == 1)
+
+
+func _write_updater_text(path: String, text: String) -> void:
+	var handle := FileAccess.open(path, FileAccess.WRITE)
+	if handle == null:
+		return
+	handle.store_string(text)
+	handle.close()

@@ -69,7 +69,7 @@ func reset_to_defaults() -> void:
 ## Cover curve (combat range in tiles, Euclidean).
 ## range 1 → 1.0; ramps toward cover_hit_multiplier by cover_range_limit, floored at 0.5
 ## while still inside the limit so a hedge at 3 tiles is not a near-zero cliff.
-func cover_multiplier_for_range(combat_range: float) -> float:
+func cover_multiplier_for_range(combat_range: float, ease_moderate_cutoff := false) -> float:
 	var limit := float(maxi(cover_range_limit, 1))
 	var r := maxf(combat_range, 1.0)
 	var mult: float
@@ -78,6 +78,11 @@ func cover_multiplier_for_range(combat_range: float) -> float:
 	else:
 		mult = (cover_hit_multiplier - 1.0) * (r - 1.0) / limit + 1.0
 		mult = maxf(mult, INIT_COVER_NEAR_FLOOR)
+		## Match the online server's one-tile ease for moderate cover previews.
+		if ease_moderate_cutoff and r > limit - 1.0:
+			var t := r - (limit - 1.0)
+			var blend := t * t * (3.0 - 2.0 * t)
+			mult += (cover_hit_multiplier - mult) * blend
 	return clampf(mult * object_cover_strength, 0.0, 1.0)
 
 

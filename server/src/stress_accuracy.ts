@@ -1,13 +1,24 @@
-/** Runtime 0–100 stress/suppression policy — port of SuppressionPolicy. */
+/**
+ * Stress/suppression system: accuracy read + suppression gain/decay.
+ * Port of SuppressionPolicy (accuracy_modifier_for, fire_delay_modifier,
+ * range_suppression_gain_runtime, apply_stress_decay).
+ */
 
-export const STRESS_SCALE = 100 / 7;
-export const MAX_STRESS = 100;
-export const STRESS_INITIAL = 0;
-export const STRESS_FALL_MULTIPLIER = 0.3;
-export const DECAY_REFERENCE_SEC = 5.5;
+const ORIGINAL_MAX_STRESS = 7.0;
+const STRESS_SCALE = 100 / ORIGINAL_MAX_STRESS;
+const DEFAULT_EXPERIENCE = 4.0;
+const MAX_STRESS = 100;
+const STRESS_MULTIPLIER_GLOBAL = 1.0;
+
+/** Retain fraction over one decay_reference_sec period of no incoming fire. */
+const STRESS_FALL_MULTIPLIER = 0.3;
+/** Seconds over which STRESS_FALL_MULTIPLIER is applied once. Matches base fire cycle. */
+const DECAY_REFERENCE_SEC = 5.5;
+
+/** Cover/stance multipliers for suppression gain. */
 export const MODERATE_COVER_SUPPRESSION_MULT = 0.65;
 export const PRONE_SUPPRESSION_MULT = 0.75;
-const DEFAULT_EXPERIENCE = 4.0;
+
 const TIER_KEYS = [-8, -4, 0, 4, 8];
 const TIER_ROWS: number[][] = [
   [0.5, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0],
@@ -17,15 +28,20 @@ const TIER_ROWS: number[][] = [
   [1.0, 4.0, 4.5, 4.5, 5.0, 5.0, 5.0],
 ];
 const FIRE_DELAY_BY_BAND = [1.0, 1.05, 1.15, 1.3, 1.5];
+const MOVEMENT_BY_BAND = [1.0, 0.9, 0.75, 0.5, 0.35];
 const BAND_NERVOUS = 10;
 const BAND_SUPPRESSED = 25;
 const BAND_PINNED = 45;
 const BAND_PANICKED = 70;
-const MOVEMENT_BY_BAND = [1.0, 0.9, 0.75, 0.5, 0.35];
 
 export function fireDelayModifier(stress: number): number {
   const band = stressBand(stress);
   return FIRE_DELAY_BY_BAND[band] ?? 1;
+}
+
+export function movementModifier(stress: number): number {
+  const band = stressBand(stress);
+  return MOVEMENT_BY_BAND[band] ?? 1;
 }
 
 export function accuracyModifierFor(
@@ -39,7 +55,7 @@ export function accuracyModifierFor(
   return applyStressAimFactor(tableMult, stressAimFactor);
 }
 
-export function stressBand(stress: number): number {
+function stressBand(stress: number): number {
   if (stress < BAND_NERVOUS) {
     return 0;
   }
@@ -53,42 +69,6 @@ export function stressBand(stress: number): number {
     return 3;
   }
   return 4;
-}
-
-export function movementModifier(stress: number): number {
-  return MOVEMENT_BY_BAND[stressBand(stress)] ?? 1;
-}
-
-export function isPanicked(stress: number): boolean {
-  return stress >= BAND_PANICKED;
-}
-
-export function suppressionGain(
-  stressFactor: number,
-  stressLimitTiles: number,
-  roundedRangeTiles: number,
-): number {
-  if (stressLimitTiles <= 0 || roundedRangeTiles >= stressLimitTiles) {
-    return 0;
-  }
-  const original = (stressLimitTiles - roundedRangeTiles) * stressFactor;
-  return original > 0 ? original * STRESS_SCALE : 0;
-}
-
-export function decayStress(runtimeStress: number, prone: boolean, deltaSec: number): number {
-  if (runtimeStress <= STRESS_INITIAL) {
-    return STRESS_INITIAL;
-  }
-  const dt = Math.max(deltaSec, 0);
-  if (dt <= 0) {
-    return runtimeStress;
-  }
-  let retainPeriod = STRESS_FALL_MULTIPLIER;
-  if (prone) {
-    retainPeriod *= 0.5;
-  }
-  const retain = Math.pow(clamp(retainPeriod, 0, 1), dt / Math.max(DECAY_REFERENCE_SEC, 0.001));
-  return Math.max(STRESS_INITIAL, runtimeStress * retain);
 }
 
 function accuracyMultiplier(effectiveTier: number, rangeBand: number): number {
@@ -122,6 +102,61 @@ function rawWeight(effectiveTier: number, band: number): number {
     }
   }
   return 1;
+}
+
+/**
+ * RECOVERED: (stressLimitTiles - range) * stressFactor -> runtime 0-100.
+ * No gain at or beyond the weapon's range cutoff.
+ */
+export function rangeSuppressionGainRuntime(
+  stressFactor: number,
+  stressLimitTiles: number,
+  rangeTiles: number,
+): number {
+  if (stressLimitTiles <= 0 || rangeTiles >= stressLimitTiles) {
+    return 0;
+  }
+  const original = (stressLimitTiles - rangeTiles) * stressFactor;
+  if (original <= 0) {
+    return 0;
+  }
+  return original * STRESS_MULTIPLIER_GLOBAL * STRESS_SCALE;
+}
+
+/**
+ * Exponential stress decay toward 0 when not taking fire.
+ * Prone recovers 2x faster (retain^0.5 per period).
+ */
+export function applyStressDecay(
+  runtimeStress: number,
+  prone: boolean,
+  deltaSec: number,
+): number {
+  if (runtimeStress <= 0) {
+    return 0;
+  }
+  const dt = Math.max(deltaSec, 0);
+  if (dt <= 0) {
+    return runtimeStress;
+  }
+  let retainPeriod = STRESS_FALL_MULTIPLIER;
+  if (prone) {
+    retainPeriod *= 0.5;
+  }
+  retainPeriod = clamp(retainPeriod, 0, 1);
+  const period = Math.max(DECAY_REFERENCE_SEC, 0.001);
+  const retain = retainPeriod ** (dt / period);
+  return Math.max(0, runtimeStress * retain);
+}
+
+export { MAX_STRESS, BAND_PINNED, BAND_PANICKED };
+
+export function isStressPinned(stress: number): boolean {
+  return stress >= BAND_PINNED;
+}
+
+export function isStressPanicked(stress: number): boolean {
+  return stress >= BAND_PANICKED;
 }
 
 function clamp(n: number, lo: number, hi: number): number {

@@ -12,18 +12,22 @@ config_version=5
 
 config/name="Chain Revival"
 run/main_scene="res://scenes/mode_select.tscn"
-config/features=PackedStringArray("4.6", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://assets/ui/app_icon.png"
 config/windows_native_icon="res://assets/ui/app_icon.ico"
 
 [autoload]
 
 AudioManager="*res://scenes/audio_manager.tscn"
+SettingsManager="*res://scripts/core/settings_manager.gd"
 GameLog="*res://scripts/core/game_log.gd"
+SupabaseAuth="*res://scripts/network/supabase_auth.gd"
 GameModeManager="*res://scripts/core/game_mode_manager.gd"
 PlayerSides="*res://scripts/network/player_side_manager.gd"
 CommandRouter="*res://scripts/core/command_router.gd"
+SupabaseRealtime="*res://scripts/network/supabase_realtime.gd"
 NetworkClient="*res://scripts/network/network_client.gd"
+GlobalChat="*res://scripts/network/global_chat.gd"
 GameplayPolicies="*res://scripts/gameplay_policies/gameplay_policies.gd"
 GameRandom="*res://scripts/core/game_random.gd"
 DeterministicRNG="*res://scripts/core/deterministic_rng.gd"
@@ -35,10 +39,11 @@ combat/los_verbose=false
 
 [display]
 
-window/size/viewport_width=1280
-window/size/viewport_height=720
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=2
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/size/mode.web=0
 
 [game]
 

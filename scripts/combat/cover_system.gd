@@ -267,7 +267,42 @@ static func find_blocking_tile(
 		result.blocking_type_id = object_def.type_id if object_def != null else "terrain"
 		return result
 
+	var graze := _diagonal_wall_graze(from_cell, to_cell, cells, map_data, result)
+	if graze.x != -999:
+		result.blocked = true
+		result.blocking_cell = graze
+		var graze_def := map_data.get_object_def(graze)
+		result.blocking_type_id = graze_def.type_id if graze_def != null else "terrain"
 	return result
+
+
+## A diagonal step in the shot line that squeezes past a tall wall on either side is blocked
+## (no corner cutting, like the pathfinder). Exempt: walls next to the shooter (the corner he
+## leans around) and the peeked corner's wall run. Mirrored in server los.ts diagonalWallGraze.
+static func _diagonal_wall_graze(
+	from_cell: Vector2i,
+	to_cell: Vector2i,
+	cells: Array[Vector2i],
+	map_data: MapData,
+	block: BlockResult,
+) -> Vector2i:
+	var prev := from_cell
+	var steps: Array[Vector2i] = cells.duplicate()
+	steps.append(to_cell)
+	for cell in steps:
+		if cell.x != prev.x and cell.y != prev.y:
+			for side in [Vector2i(cell.x, prev.y), Vector2i(prev.x, cell.y)]:
+				if not _is_corner_peek_blocker(map_data, side) or _is_orthogonal_adjacent(side, from_cell):
+					continue
+				if (
+					block.corner_peek
+					and block.corner_cell.x != -999
+					and (side == block.corner_cell or _is_orthogonal_adjacent(side, block.corner_cell))
+				):
+					continue
+				return side
+		prev = cell
+	return Vector2i(-999, -999)
 
 
 ## Spotting LOS: height/terrain blockers; walls never block rays; soldier cells never block.
@@ -378,8 +413,8 @@ static func _cell_occupant_prone(cell: Vector2i, game_state: GameState) -> bool:
 
 ## Deprecated: spotting no longer hides by adjacent wall cover alone (see find_spotting_blocking_tile).
 static func is_target_hidden_from_spotting(
-	from_cell: Vector2i,
-	to_cell: Vector2i,
+	_from_cell: Vector2i,
+	_to_cell: Vector2i,
 	_map_data: MapData,
 ) -> bool:
 	return false
@@ -558,7 +593,13 @@ static func cover_relative_corner_at_cell(
 				continue
 			if prefer_facing == 0 and not is_facing_toward_corner(aim, from_cell, wall_cell):
 				continue
-			var side := peek_side_from_cross(wall_cell - from_cell, aim)
+			var to_wall := wall_cell - from_cell
+			var side := peek_side_from_cross(to_wall, aim)
+			## Wall dead ahead: lean toward the wall end's open side, not the LEFT tie-break.
+			if to_wall.x * aim.y - to_wall.y * aim.x == 0:
+				var open_side := _wall_end_peek_side(from_cell, from_cell + aim, wall_cell, map_data)
+				if open_side != PeekSide.NONE:
+					side = open_side
 			if side == PeekSide.NONE:
 				continue
 			result.is_corner = true
@@ -658,16 +699,96 @@ static func presentation_corner_result(
 
 
 ## Shared LEFT/RIGHT from 2-D cross product (to_ref × along).
-## Positive → LEFT, negative → RIGHT; zero ties LEFT.
+## Positive → RIGHT, negative → LEFT; zero ties LEFT. Matches _wall_end_peek_side's
+## (-dy, dx) "left" and the on-screen side once the map's x-flip is applied, which is
+## what the L/R corner art (ALCIS/ALCFA...) is drawn for.
 static func peek_side_from_cross(to_ref: Vector2i, along: Vector2i) -> int:
 	var cross := to_ref.x * along.y - to_ref.y * along.x
 	if cross > 0:
-		return PeekSide.LEFT
-	if cross < 0:
 		return PeekSide.RIGHT
+	if cross < 0:
+		return PeekSide.LEFT
 	if to_ref == Vector2i.ZERO or along == Vector2i.ZERO:
 		return PeekSide.NONE
 	return PeekSide.LEFT
+
+
+## Facing when stopping at a structure corner or wall tip: toward the corner, along the wall
+## the soldier is lined up with, so he leans around the corner (OG BehindCorner). Longest
+## such run wins. Without one (beside a wall tip), look along the wall beside him instead.
+## ZERO when there is no wall to use. Mirrored in server/src/los.ts cornerWatchFacing.
+static func corner_watch_facing(from_cell: Vector2i, map_data: MapData) -> Vector2i:
+	if map_data == null:
+		return Vector2i.ZERO
+	var ortho: Array[Vector2i] = [
+		Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1),
+	]
+	var inline_best := Vector2i.ZERO
+	var inline_len := 0
+	var beside_best := Vector2i.ZERO
+	var beside_len := 0
+	for offset in ortho:
+		var wall_cell := from_cell + offset
+		if not _is_corner_peek_blocker(map_data, wall_cell):
+			continue
+		if not _is_structure_corner_or_wall_tip(map_data, wall_cell):
+			continue
+		if _is_corner_peek_blocker(map_data, wall_cell + offset):
+			var len := _wall_run_length(map_data, wall_cell, offset)
+			if len > inline_len:
+				inline_best = offset
+				inline_len = len
+		for run in ortho:
+			if run == offset or run == -offset:
+				continue
+			if (
+				_is_corner_peek_blocker(map_data, wall_cell + run)
+				and not _is_corner_peek_blocker(map_data, from_cell + run)
+			):
+				var len := _wall_run_length(map_data, wall_cell, run)
+				if len > beside_len:
+					beside_best = run
+					beside_len = len
+	return inline_best if inline_len > 0 else beside_best
+
+
+## Count of consecutive blocker cells from `start` (exclusive) along `dir`, capped.
+static func _wall_run_length(map_data: MapData, start: Vector2i, dir: Vector2i) -> int:
+	var n := 0
+	var cell := start + dir
+	while n < 64 and _is_corner_peek_blocker(map_data, cell):
+		n += 1
+		cell += dir
+	return n
+
+
+## Open tiles a soldier hugging a structure corner or wall tip can lean into: beside him,
+## perpendicular to the wall, past the wall's end. Mirrored in server/src/los.ts cornerPeekCells.
+static func corner_peek_cells(cell: Vector2i, map_data: MapData) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if map_data == null:
+		return out
+	var ortho: Array[Vector2i] = [
+		Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1),
+	]
+	for o in ortho:
+		var wall_cell := cell + o
+		if not _is_corner_peek_blocker(map_data, wall_cell):
+			continue
+		if not _is_structure_corner_or_wall_tip(map_data, wall_cell):
+			continue
+		for p in ortho:
+			if p.x * o.x + p.y * o.y != 0:
+				continue
+			var peek := cell + p
+			if (
+				map_data.is_in_bounds(peek)
+				and not _is_corner_peek_blocker(map_data, peek)
+				and not _is_corner_peek_blocker(map_data, wall_cell + p)
+				and not out.has(peek)
+			):
+				out.append(peek)
+	return out
 
 
 ## Wall tip (1 closed ortho) or building corner (2 adjacent closed). Not a mid-run face.

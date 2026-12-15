@@ -1494,6 +1494,7 @@ static func find_best_aim_cone_target(
 static func hit_pct_vs_faced_enemy(
 	game_state: GameStateClass,
 	shooter: SoldierStateClass,
+	use_online_cover_curve := false,
 ) -> float:
 	var target := _resolve_hit_display_target(game_state, shooter)
 	if target == null:
@@ -1514,7 +1515,7 @@ static func hit_pct_vs_faced_enemy(
 	if los.target_using_wall_cover:
 		return 0.0
 
-	return _final_hit_chance(shooter, target, weapon, los) * 100.0
+	return _final_hit_chance(shooter, target, weapon, los, null, use_online_cover_curve) * 100.0
 
 
 static func apply_suppression_from_shot(
@@ -1541,6 +1542,8 @@ static func apply_suppression_from_shot(
 	if target.position_state == PositionStateClass.DOWN:
 		stance_mult = policy.prone_suppression_mult
 	gain *= cover_mult * stance_mult
+	if shooter.sustained_fire:
+		gain *= policy.sustained_fire_suppression_mult
 	if gain <= 0.0:
 		return
 	## Cap at max_stress only (OG INITMaxStressOut → 100). StressLimit is a range
@@ -1704,6 +1707,7 @@ static func _final_hit_chance(
 	weapon: WeaponDataClass,
 	los: LOSSystemClass.LossResult,
 	out_breakdown = null,
+	use_online_cover_curve := false,
 ) -> float:
 	var marksman := shooter.marksman if shooter != null else 0.0
 	var base_chance := hit_chance(
@@ -1725,7 +1729,8 @@ static func _final_hit_chance(
 	)
 	## Cover curve when covered; open-ground bonus + movement/angle only when not.
 	if in_cover:
-		cover_mult = GameplayPolicies.cover.cover_multiplier_for_range(dist)
+		var ease_cutoff := use_online_cover_curve and los.cover_type == CoverSystemClass.CoverType.MODERATE
+		cover_mult = GameplayPolicies.cover.cover_multiplier_for_range(dist, ease_cutoff)
 		chance = base_chance * cover_mult
 	else:
 		open_ground_mult = GameplayPolicies.hit.open_ground_hit_mult
@@ -1870,10 +1875,20 @@ static func _resolve_engaged_target(
 	var target := _get_engaged_target(game_state, shooter)
 	if target != null:
 		if shooter.is_sustained_fire():
-			if is_priority_target_trackable(shooter, target, game_state):
+			var trackable := is_priority_target_trackable(shooter, target, game_state)
+			if trackable and not LOSSystemClass.is_shot_blocked(
+				shooter.grid_position, target.grid_position, game_state.map_data, game_state
+			):
 				shooter.engaged_target_lost_msec = 0
 				return target
 			if not _target_lost_grace_elapsed(shooter):
+				return target
+			## Dead, gone, or shot blocked past grace: switch to a target we can hit.
+			var switched := _acquire_sustained_target(game_state, shooter)
+			if switched != null:
+				return switched
+			## Nothing hittable: keep a still-visible priority target, hold fire until LOS clears.
+			if trackable:
 				return target
 			shooter.clear_engaged_target()
 			return null
@@ -1914,7 +1929,10 @@ static func _acquire_sustained_target(
 		shooter.end_sustained_fire()
 		return null
 
+	## Ahead first, then any visible enemy we can hit (mirrors server findBestAutoTarget fallback).
 	var target := find_best_cone_target(game_state, shooter)
+	if target == null:
+		target = find_best_auto_target(game_state, shooter)
 	if target == null:
 		return null
 
@@ -2356,9 +2374,7 @@ static func resolve_grenade(
 			var soldier: SoldierStateClass = state
 			if soldier.is_dead:
 				continue
-			## Own / friendly team — never affected by this thrower's blast.
-			if soldier.team_id == thrower.team_id:
-				continue
+			var is_friendly := soldier.team_id == thrower.team_id
 
 			var distance := _euclidean_distance(soldier.grid_position, explosion_cell)
 			if distance > policy.hit_distance:
@@ -2376,15 +2392,20 @@ static func resolve_grenade(
 			if GameRandom.chance(kill_chance):
 				soldier.mark_killed()
 				notify_soldier_perception_dirty(game_state, soldier)
-				ScenarioRulesClass.on_soldier_killed(game_state, thrower.team_id, soldier)
+				if not is_friendly:
+					ScenarioRulesClass.on_soldier_killed(game_state, thrower.team_id, soldier)
 				result.killed.append({
 					"team_id": soldier.team_id,
 					"soldier_id": soldier.soldier_id,
 				})
-				result.messages.append(
-					"%s Soldier %d killed by grenade blast."
-					% [Team.display_name(soldier.team_id), soldier.soldier_id],
+				var kill_label := (
+					"%s Soldier %d killed by FRIENDLY grenade!"
+					% [Team.display_name(soldier.team_id), soldier.soldier_id]
+					if is_friendly
+					else "%s Soldier %d killed by grenade blast."
+					% [Team.display_name(soldier.team_id), soldier.soldier_id]
 				)
+				result.messages.append(kill_label)
 				continue
 
 			## Every survivor in radius — no saving throw.
@@ -2395,10 +2416,14 @@ static func resolve_grenade(
 				"soldier_id": soldier.soldier_id,
 				"duration_sec": stun_sec,
 			})
-			result.messages.append(
-				"%s Soldier %d stunned by grenade blast (%.1fs)."
-				% [Team.display_name(soldier.team_id), soldier.soldier_id, stun_sec],
+			var stun_label := (
+				"%s Soldier %d stunned by FRIENDLY grenade! (%.1fs)"
+				% [Team.display_name(soldier.team_id), soldier.soldier_id, stun_sec]
+				if is_friendly
+				else "%s Soldier %d stunned by grenade blast (%.1fs)."
+				% [Team.display_name(soldier.team_id), soldier.soldier_id, stun_sec]
 			)
+			result.messages.append(stun_label)
 
 	return result
 

@@ -7,7 +7,7 @@ const AiPlanClass := preload("res://scripts/ai/ai_plan.gd")
 
 enum GameModeKind { SINGLE_PLAYER, MULTIPLAYER }
 enum MatchType { ONE_V_ONE, TWO_V_TWO }
-enum MatchScenario { STANDARD, SURVIVAL_1V_ALL }
+enum MatchScenario { STANDARD, SURVIVAL_1V_ALL, TUTORIAL }
 enum ControllerType { HUMAN, AI, OPEN }
 
 const MAP_FARM_FIGHT := "ff_farm"
@@ -115,6 +115,20 @@ func is_survival_1v_all() -> bool:
 	return scenario == MatchScenario.SURVIVAL_1V_ALL
 
 
+func is_tutorial() -> bool:
+	return scenario == MatchScenario.TUTORIAL
+
+
+static func default_tutorial() -> RefCounted:
+	## Tutorial: guided training on Farm Fight. USA human vs Germany AI (Defend).
+	var cfg = new(GameModeKind.SINGLE_PLAYER, MatchType.ONE_V_ONE)
+	cfg.scenario = MatchScenario.TUTORIAL
+	cfg.map_id = MAP_FARM_FIGHT
+	cfg.local_player_id = 1
+	cfg.timed_deployment = false
+	return cfg
+
+
 func rebuild_default_slots() -> void:
 	slots.clear()
 	match match_type:
@@ -140,13 +154,13 @@ func _default_controller(team_id: int, slot_on_team: int) -> int:
 
 
 ## Human seats keep short side labels; AI seats use USA AI Player N / GE Player N.
-static func default_display_name(team_id: int, slot_index: int, controller: int, match_type: int) -> String:
+static func default_display_name(team_id: int, slot_index: int, controller: int, p_match_type: int) -> String:
 	var n := slot_index + 1
 	if controller == ControllerType.AI:
 		if team_id == Team.USA:
 			return "USA AI Player %d" % n
 		return "GE Player %d" % n
-	if match_type == MatchType.TWO_V_TWO:
+	if p_match_type == MatchType.TWO_V_TWO:
 		if team_id == Team.USA:
 			return "USA-%d" % n
 		return "GER-%d" % n

@@ -1,0 +1,210 @@
+name: Build & Sign Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v prefix (e.g. 0.22.14-beta)"
+        required: true
+  # Disabled until code signing is set up — re-enable when Certum cert is purchased.
+  # push:
+  #   tags:
+  #     - "v*"
+
+env:
+  GODOT_VERSION: "4.7.2"
+  EXPORT_PRESET: "Windows Desktop"
+  GAME_NAME: "ChainRevival"
+
+jobs:
+  build:
+    name: Export Windows Build
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+      env:
+        HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if ! echo "$INPUT_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'; then
+              echo "::error::Invalid version format: $INPUT_VERSION"
+              exit 1
+            fi
+            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Link export templates
+        run: |
+          mkdir -p /github/home/.local/share/godot/export_templates
+          ln -s /root/.local/share/godot/export_templates/* \
+            /github/home/.local/share/godot/export_templates/
+
+      - name: Setup export directory
+        run: mkdir -p build/windows
+
+      - name: Stamp exported version
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'; then
+            echo "::error::Refusing to stamp invalid version: $VERSION"
+            exit 1
+          fi
+          sed -i -E "s/^const VERSION := \".*\"/const VERSION := \"${VERSION}\"/" scripts/core/build_config.gd
+          grep -qE "^const VERSION := \"${VERSION}\"" scripts/core/build_config.gd
+
+      - name: Import Godot assets
+        run: godot --headless --import 2>&1 || true
+
+      - name: Export Windows build
+        run: |
+          godot --headless --export-release \
+            "${{ env.EXPORT_PRESET }}" \
+            build/windows/${{ env.GAME_NAME }}.exe
+
+      - name: Upload unsigned build
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: build/windows/
+          retention-days: 30
+
+  sign:
+    name: Sign with Certum SimplySign
+    needs: build
+    if: false  # Enable when Certum cert is purchased and SIMPLYSIGN_TOTP_SEED secret is added
+    runs-on: windows-latest
+    environment: signing
+    steps:
+      - name: Download unsigned build
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: build/windows/
+
+      - name: Install Certum SimplySign
+        run: |
+          Invoke-WebRequest -Uri "https://simplysign.certum.eu/SimplySign_Desktop.exe" -OutFile SimplySign.exe
+          Start-Process -Wait -FilePath .\SimplySign.exe -ArgumentList "/S"
+
+      - name: Sign exe with signtool
+        run: |
+          $signtool = "C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe"
+          & $signtool sign /fd SHA256 /tr http://time.certum.pl /td SHA256 /a build/windows/${{ env.GAME_NAME }}.exe
+
+      - name: Upload signed build
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-signed
+          path: build/windows/
+          retention-days: 90
+
+  release:
+    name: Create GitHub Release
+    needs: [build, sign]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Determine version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download signed build
+        if: needs.sign.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-signed
+          path: release/
+
+      - name: Download unsigned build (fallback)
+        if: needs.sign.result != 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: release/
+
+      - name: Create release zip
+        run: |
+          cd release
+          test -s "${GAME_NAME}.exe"
+          test -s "${GAME_NAME}.pck"
+          ARCHIVE="../${GAME_NAME}-${{ steps.version.outputs.version }}.zip"
+          zip -r "$ARCHIVE" .
+          unzip -t "$ARCHIVE"
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Chain Revival v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
+          files: ${{ env.GAME_NAME }}-${{ steps.version.outputs.version }}.zip
+          draft: false
+          prerelease: true
+          generate_release_notes: true
+
+      - name: Update Supabase site settings
+        env:
+          SUPABASE_URL: https://tnyaqreedvdmyworvqbw.supabase.co
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VERSION: ${{ steps.version.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is not set, so installed games will not see this release."
+            exit 1
+          fi
+          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'; then
+            echo "::error::Invalid version: $VERSION"
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          ASSET="${GAME_NAME}-${VERSION}.zip"
+          RELEASE=$(curl -fsS --retry 3 \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}")
+          PUBLISHED_AT=$(jq -er --arg tag "$TAG" '
+            select(.tag_name == $tag and .draft == false)
+            | .published_at | strings | select(length > 0)
+          ' <<< "$RELEASE")
+          DOWNLOAD_URL=$(jq -er --arg asset "$ASSET" '
+            .assets[] | select(.name == $asset and .state == "uploaded" and .size > 0)
+            | .browser_download_url | strings | select(startswith("https://github.com/"))
+          ' <<< "$RELEASE")
+          BODY=$(jq -n --arg version "$VERSION" --arg url "$DOWNLOAD_URL" --arg date "$PUBLISHED_AT" '[
+            {key:"game_version", value:$version, updated_at:$date},
+            {key:"download_url", value:$url, updated_at:$date},
+            {key:"game_release", value:{version:$version, downloadUrl:$url, publishedAt:$date}, updated_at:$date}
+          ]')
+          RESP=$(curl -sf -X POST \
+            "${SUPABASE_URL}/rest/v1/site_settings?on_conflict=key" \
+            -H "apikey: ${SUPABASE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=representation" \
+            -d "$BODY")
+          echo "$RESP" | jq -e --arg version "$VERSION" --arg url "$DOWNLOAD_URL" --arg date "$PUBLISHED_AT" '
+            (map(select(.key=="game_version"))[0].value == $version)
+            and (map(select(.key=="download_url"))[0].value == $url)
+            and (map(select(.key=="game_release"))[0].value == {version:$version, downloadUrl:$url, publishedAt:$date})
+          ' >/dev/null
+          echo "Published game_version=${VERSION}"

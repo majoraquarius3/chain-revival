@@ -1,0 +1,49 @@
+name: Build Browser Beta
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Link Godot export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          if [ "$HOME" != /root ]; then
+            cp -as /root/.local/share/godot/export_templates/. "$HOME/.local/share/godot/export_templates/"
+          fi
+      - name: Export desktop browser beta
+        run: |
+          sh tools/export_web_beta.sh
+      - name: Verify touch gestures and order confirmation
+        run: godot --headless --path . --script scripts/tests/touch_gestures_smoke.gd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chain-revival-web-beta
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 14
+
+  server-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

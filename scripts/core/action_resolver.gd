@@ -213,6 +213,11 @@ static func on_movement_complete(
 	game_state.session.get_fireteam(team_id).on_soldier_finished_moving(soldier_id)
 	var soldier: SoldierState = game_state.get_soldier(team_id, soldier_id)
 	if soldier != null:
+		## Settling at a corner: look down the side of the building, not the run direction.
+		if not soldier.is_engaged():
+			var watch := CoverSystem.corner_watch_facing(soldier.grid_position, game_state.map_data)
+			if watch != Vector2i.ZERO:
+				soldier.facing_direction = watch
 		CombatSystem.notify_soldier_perception_dirty(game_state, soldier)
 
 
@@ -476,6 +481,9 @@ static func execute_move(
 			):
 				## Keep squad members inside the zone during timed deployment.
 				continue
+			if _is_already_heading_to(squad_soldier, member_target):
+				ordered_count += 1
+				continue
 			var assigned := false
 			if not lead_path.is_empty() and lead_start.x > -900:
 				assigned = _assign_translated_squad_path(
@@ -572,11 +580,18 @@ static func execute_move(
 		return ActionResult.fail(validation)
 
 	var single_target := cmd.target_cell
-	var enforce_cohesion := _should_enforce_fireteam_cohesion(game_state, context)
-	if enforce_cohesion:
+	var single_enforce_cohesion := _should_enforce_fireteam_cohesion(game_state, context)
+	if single_enforce_cohesion:
 		## Run toward the click; stop at the cohesion edge instead of ignoring the order.
 		var peer_positions := _living_fireteam_positions(fireteam, soldier_state.soldier_id)
 		single_target = _clamp_cell_to_fireteam_cohesion(single_target, peer_positions)
+
+	if _is_already_heading_to(soldier_state, single_target):
+		result.refresh_views = false
+		return result.set_status(
+			"%s Soldier %d is already moving to %s."
+			% [Team.display_name(cmd.team_id), cmd.soldier_id, single_target]
+		)
 
 	if not _assign_move_path(
 		game_state, context, fireteam, soldier_state,
@@ -587,7 +602,7 @@ static func execute_move(
 			return ActionResult.fail("Soldier is already at that tile.")
 		return ActionResult.fail("No path to that tile.")
 
-	if enforce_cohesion and not _fireteam_cohesion_holds_after_orders(fireteam, result.move_orders):
+	if single_enforce_cohesion and not _fireteam_cohesion_holds_after_orders(fireteam, result.move_orders):
 		_rollback_move_orders(fireteam, result)
 		var quiet := ActionResult.new()
 		quiet.refresh_views = false
@@ -1072,7 +1087,7 @@ static func execute_fire_control(
 static func execute_grenade(
 	game_state: GameStateClass,
 	cmd: GrenadeCommandClass,
-	context: CommandContext,
+	_context: CommandContext,
 ) -> ActionResult:
 	var soldier: SoldierState = game_state.get_soldier(cmd.team_id, cmd.soldier_id)
 	if soldier == null or soldier.is_dead:
@@ -1092,8 +1107,7 @@ static func execute_grenade(
 	)
 	if throw_distance > GameplayPolicies.grenade.throw_range:
 		return ActionResult.fail("Target is out of grenade range.")
-	if CombatSystem.grenade_would_hit_friendly(game_state, soldier.team_id, cmd.target_cell):
-		return ActionResult.fail("Cannot throw — friendly soldiers in blast radius.")
+	## Friendly fire is allowed - player takes the risk. AI checks separately.
 
 	var result := ActionResult.new()
 	## In range: stop running and throw from the current tile.
@@ -1148,6 +1162,11 @@ static func arm_movement_mode_for_soldier(
 	var stand_message := _stand_up_for_locomotion(soldier, move_result.mode)
 
 	soldier.movement_mode = move_result.mode
+	if soldier.is_moving:
+		soldier.move_speed_mult = (
+			MovementModeClass.speed_multiplier(move_result.mode)
+			* CombatSystem.get_stress_movement_modifier(soldier.stress)
+		)
 	var mode_message := "Soldier %d movement mode = %s" % [
 		soldier.soldier_id,
 		MovementModeClass.display_name(move_result.mode),
@@ -1207,6 +1226,15 @@ static func _nearest_walkable_near(map_data: MapData, origin: Vector2i, radius: 
 	return best
 
 
+static func _is_already_heading_to(state: SoldierState, target: Vector2i) -> bool:
+	return (
+		state != null
+		and state.is_moving
+		and not state.current_path.is_empty()
+		and state.current_path[state.current_path.size() - 1] == target
+	)
+
+
 static func _assign_move_path(
 	game_state: GameStateClass,
 	context: CommandContext,
@@ -1234,6 +1262,9 @@ static func _assign_move_path(
 	var target_cell := cmd.target_cell if target_override.x <= -900 else target_override
 	if target_cell == start_cell:
 		return false
+	if state.is_moving and not state.current_path.is_empty():
+		if state.current_path[state.current_path.size() - 1] == target_cell:
+			return false
 	if not game_state.map_data.is_walkable(target_cell):
 		return false
 
@@ -1244,14 +1275,6 @@ static func _assign_move_path(
 	for i in range(1, path.size()):
 		if game_state.map_data.is_blocked(path[i]):
 			return false
-
-	if state.is_moving:
-		result.movement_halts.append({
-			"team_id": state.team_id,
-			"soldier_id": state.soldier_id,
-			"snap_cell": state.grid_position,
-		})
-		state.clear_path()
 
 	state.movement_mode = mode
 	var speed_mult := (
@@ -1272,7 +1295,7 @@ static func _assign_move_path(
 ## Co-located with the lead (common when stacked): reuse the identical path — no extra A*.
 static func _assign_translated_squad_path(
 	game_state: GameStateClass,
-	context: CommandContext,
+	_context: CommandContext,
 	fireteam: Fireteam,
 	state: SoldierState,
 	cmd: MoveCommandClass,
@@ -1325,13 +1348,6 @@ static func _assign_translated_squad_path(
 	## Refuse and let the caller full-pathfind to member_target instead.
 	if member_target.x > -900 and path[path.size() - 1] != member_target:
 		return false
-	if state.is_moving:
-		result.movement_halts.append({
-			"team_id": state.team_id,
-			"soldier_id": state.soldier_id,
-			"snap_cell": state.grid_position,
-		})
-		state.clear_path()
 	state.movement_mode = mode
 	var speed_mult := (
 		MovementModeClass.speed_multiplier(mode)
@@ -1519,10 +1535,16 @@ static func _validate_move(soldier: SoldierState, mode: int) -> String:
 	return ""
 
 
-## RUN/WALK stand a prone soldier. CRAWL stays down. Stance never rejects a move.
+## RUN/WALK stand a prone soldier. CRAWL forces prone. Stance never rejects a move.
 static func _stand_up_for_locomotion(soldier: SoldierState, mode: int) -> String:
-	if soldier == null or mode == MovementModeClass.CRAWL:
+	if soldier == null:
 		return ""
+	if mode == MovementModeClass.CRAWL:
+		if soldier.position_state == PositionStateClass.DOWN:
+			return ""
+		soldier.clear_pending_position()
+		soldier.position_state = PositionStateClass.DOWN
+		return "Soldier %d changed to DOWN" % soldier.soldier_id
 	if soldier.position_state != PositionStateClass.DOWN and soldier.pending_position_state < 0:
 		return ""
 	soldier.clear_pending_position()
@@ -2043,4 +2065,3 @@ static func execute_adjust_ammo(
 	return result.set_status(
 		"Soldier %d ammo: %d" % [cmd.soldier_id, soldier.ammo_current]
 	)
-

@@ -7,6 +7,7 @@ import {
   chebyshev,
   DIR8,
   gridLine,
+  isInSpottingForwardArc,
   lineCellsBetween,
   manhattan,
   snapToCoverOffset,
@@ -34,6 +35,7 @@ export interface LosOccupant {
   cell: Vec2i;
   isDead: boolean;
   positionState: number;
+  facing?: Vec2i;
 }
 
 export interface LosResult {
@@ -50,6 +52,8 @@ export interface LosResult {
   cornerPeek: boolean;
   peekSide: number;
   cornerCell: Vec2i;
+  cornerPeekFrom?: Vec2i;
+  cornerPeekTo?: Vec2i;
 }
 
 export interface CoverResult {
@@ -191,18 +195,82 @@ function isCornerPeekBlocker(map: MapData, cell: Vec2i): boolean {
   return map.obstructionHeight(cell) >= 2;
 }
 
+// Positive cross -> RIGHT to match wallEndPeekSide's (-dy, dx) "left" and the client's L/R corner art.
 function peekSideFromCross(toRef: Vec2i, along: Vec2i): number {
   const cross = toRef.x * along.y - toRef.y * along.x;
   if (cross > 0) {
-    return PEEK_LEFT;
+    return PEEK_RIGHT;
   }
   if (cross < 0) {
-    return PEEK_RIGHT;
+    return PEEK_LEFT;
   }
   if ((toRef.x === 0 && toRef.y === 0) || (along.x === 0 && along.y === 0)) {
     return PEEK_NONE;
   }
   return PEEK_LEFT;
+}
+
+const ORTHO: Vec2i[] = [vec(-1, 0), vec(1, 0), vec(0, -1), vec(0, 1)];
+
+// Wall tip (1 closed ortho) or building corner (2 adjacent closed). Not a mid-run face.
+function isStructureCornerOrWallTip(map: MapData, wall: Vec2i): boolean {
+  const closed = ORTHO.filter((d) => isCornerPeekBlocker(map, vec(wall.x + d.x, wall.y + d.y)));
+  if (closed.length <= 1) {
+    return true;
+  }
+  if (closed.length >= 3) {
+    return false;
+  }
+  return closed[0].x + closed[1].x !== 0 || closed[0].y + closed[1].y !== 0;
+}
+
+function wallRunLength(map: MapData, start: Vec2i, dir: Vec2i): number {
+  let n = 0;
+  let cell = vec(start.x + dir.x, start.y + dir.y);
+  while (n < 64 && isCornerPeekBlocker(map, cell)) {
+    n += 1;
+    cell = vec(cell.x + dir.x, cell.y + dir.y);
+  }
+  return n;
+}
+
+// Port of CoverSystem.corner_watch_facing: face toward the corner along the wall the soldier
+// is lined up with (lean around it); longest such run wins. Without one, look along the wall
+// beside him. Null when there is no wall to use.
+export function cornerWatchFacing(from: Vec2i, map: MapData): Vec2i | null {
+  let inline: Vec2i | null = null;
+  let inlineLen = 0;
+  let beside: Vec2i | null = null;
+  let besideLen = 0;
+  for (const offset of ORTHO) {
+    const wall = vec(from.x + offset.x, from.y + offset.y);
+    if (!isCornerPeekBlocker(map, wall) || !isStructureCornerOrWallTip(map, wall)) {
+      continue;
+    }
+    if (isCornerPeekBlocker(map, vec(wall.x + offset.x, wall.y + offset.y))) {
+      const len = wallRunLength(map, wall, offset);
+      if (len > inlineLen) {
+        inline = { ...offset };
+        inlineLen = len;
+      }
+    }
+    for (const run of ORTHO) {
+      if ((run.x === offset.x && run.y === offset.y) || (run.x === -offset.x && run.y === -offset.y)) {
+        continue;
+      }
+      if (
+        isCornerPeekBlocker(map, vec(wall.x + run.x, wall.y + run.y))
+        && !isCornerPeekBlocker(map, vec(from.x + run.x, from.y + run.y))
+      ) {
+        const len = wallRunLength(map, wall, run);
+        if (len > besideLen) {
+          beside = { ...run };
+          besideLen = len;
+        }
+      }
+    }
+  }
+  return inline ?? beside;
 }
 
 function perpNeighborOpen(map: MapData, cell: Vec2i): boolean {
@@ -434,7 +502,45 @@ export function findBlockingTile(
     result.blockingType = def?.typeId ?? "terrain";
     return result;
   }
+  const graze = diagonalWallGraze(from, to, cells, map, result);
+  if (graze !== null) {
+    result.blocked = true;
+    result.blockingCell = graze;
+    result.blockingType = map.getObjectDef(graze)?.typeId ?? "terrain";
+  }
   return result;
+}
+
+// A diagonal step in the shot line that squeezes past a tall wall on either side is blocked
+// (no corner cutting, like the pathfinder). Exempt: walls next to the shooter (the corner he
+// leans around) and the peeked corner's wall run. Port of CoverSystem._diagonal_wall_graze.
+function diagonalWallGraze(
+  from: Vec2i,
+  to: Vec2i,
+  cells: Vec2i[],
+  map: MapData,
+  block: BlockResult,
+): Vec2i | null {
+  let prev = from;
+  for (const cell of [...cells, to]) {
+    if (cell.x !== prev.x && cell.y !== prev.y) {
+      for (const side of [vec(cell.x, prev.y), vec(prev.x, cell.y)]) {
+        if (!isCornerPeekBlocker(map, side) || isOrthogonalAdjacent(side, from)) {
+          continue;
+        }
+        if (
+          block.cornerPeek
+          && block.cornerCell.x !== -999
+          && (vecEq(side, block.cornerCell) || isOrthogonalAdjacent(side, block.cornerCell))
+        ) {
+          continue;
+        }
+        return side;
+      }
+    }
+    prev = cell;
+  }
+  return null;
 }
 
 function spottingCellBlocks(
@@ -502,8 +608,129 @@ export function isSpottingLineBlocked(
   return findSpottingBlockingTile(from, to, map, observerProne, targetProne).blocked;
 }
 
-/** Shot LOS. COVER still allows a conceptual shot; BLOCKED does not. */
+// Open tiles a soldier hugging a structure corner or wall tip can lean into: beside him,
+// perpendicular to the wall, past the wall's end. Port of CoverSystem.corner_peek_cells.
+export function cornerPeekCells(cell: Vec2i, map: MapData): Vec2i[] {
+  return cornerPeekOptions(cell, map).map((option) => option.peek);
+}
+
+function cornerPeekOptions(cell: Vec2i, map: MapData): Array<{ peek: Vec2i; wall: Vec2i }> {
+  const out: Array<{ peek: Vec2i; wall: Vec2i }> = [];
+  for (const o of ORTHO) {
+    const wall = vec(cell.x + o.x, cell.y + o.y);
+    if (!isCornerPeekBlocker(map, wall) || !isStructureCornerOrWallTip(map, wall)) {
+      continue;
+    }
+    for (const p of ORTHO) {
+      if (p.x * o.x + p.y * o.y !== 0) {
+        continue;
+      }
+      const peek = vec(cell.x + p.x, cell.y + p.y);
+      if (
+        map.isInBounds(peek)
+        && !isCornerPeekBlocker(map, peek)
+        && !isCornerPeekBlocker(map, vec(wall.x + p.x, wall.y + p.y))
+        && !out.some((option) => vecEq(option.peek, peek))
+      ) {
+        out.push({ peek, wall });
+      }
+    }
+  }
+  return out;
+}
+
+function lineTouches(from: Vec2i, to: Vec2i, cells: Vec2i[]): boolean {
+  return lineCellsBetween(from, to).some((c) => cells.some((x) => vecEq(c, x)));
+}
+
+/**
+ * Shot LOS. COVER still allows a conceptual shot; BLOCKED does not.
+ * Corner-to-corner: when the direct line is blocked, soldiers hugging a corner lean out
+ * (shooter always; target only when facing the shooter) and the shot uses those tiles.
+ */
 export function evaluate(
+  from: Vec2i,
+  to: Vec2i,
+  map: MapData,
+  occupants: LosOccupant[] | null = null,
+): LosResult {
+  const direct = evaluateDirect(from, to, map, occupants);
+  // Only a line blocked partway (around a corner) qualifies; a target hugging the wall
+  // straight between the two keeps its complete cover.
+  if (direct.status !== LOS_BLOCKED) {
+    return direct;
+  }
+  // Find the legal open squares beside each corner.
+  const fromOptions = cornerPeekOptions(from, map);
+  const fromPeeks = fromOptions.map((option) => option.peek);
+  const toPeeks = cornerPeekCells(to, map);
+  if (fromPeeks.length === 0) {
+    return direct;
+  }
+  if (toPeeks.length === 0) {
+    // A shooter already recognized at a corner can lean without the exposed
+    // target also being at one. The shifted line must not need another peek.
+    if (!direct.cornerPeek || direct.targetUsingWallCover || direct.blockingType === "soldier") {
+      return direct;
+    }
+    for (const { peek: f, wall } of fromOptions) {
+      if (vecEq(f, to) || map.isBlocked(f) || occupants?.some((o) => !o.isDead && vecEq(f, o.cell)) ||
+          lineTouches(f, to, [from])) {
+        continue;
+      }
+      const peek = evaluateDirect(f, to, map, occupants);
+      if (peek.status === LOS_BLOCKED || peek.targetUsingWallCover || peek.cornerPeek) {
+        continue;
+      }
+      peek.cornerPeek = true;
+      setPeekOrigin(peek, from, f, to, wall);
+      peek.shooterUsingWallCover = direct.shooterUsingWallCover;
+      return peek;
+    }
+    return direct;
+  }
+  const targetFacing = occupants?.find((o) => !o.isDead && vecEq(o.cell, to))?.facing;
+  const targetCanLean = targetFacing === undefined || isInSpottingForwardArc(to, targetFacing, from, 999);
+  const fromCells = [from, ...fromPeeks];
+  const toCells = targetCanLean ? [to, ...toPeeks] : [to];
+  for (const f of fromCells) {
+    for (const t of toCells) {
+      if ((vecEq(f, from) && vecEq(t, to)) || lineTouches(f, t, [from, to])) {
+        continue;
+      }
+      const peek = evaluateDirect(f, t, map, occupants);
+      if (peek.status === LOS_BLOCKED || peek.targetUsingWallCover) {
+        continue;
+      }
+      peek.cornerPeek = true;
+      const shooterOption = fromOptions.find((option) => vecEq(option.peek, f));
+      if (shooterOption) {
+        setPeekOrigin(peek, from, f, t, shooterOption.wall);
+      }
+      if (!vecEq(t, to)) {
+        peek.cornerPeekTo = { ...t };
+      }
+      // A target leaning out of a corner is only half exposed.
+      if (!vecEq(t, to) && peek.coverType === COVER_NONE) {
+        peek.coverType = COVER_MODERATE;
+        peek.status = LOS_COVER;
+      }
+      return peek;
+    }
+  }
+  return direct;
+}
+
+function setPeekOrigin(result: LosResult, standing: Vec2i, from: Vec2i, to: Vec2i, wall: Vec2i): void {
+  result.cornerPeekFrom = { ...from };
+  result.cornerCell = { ...wall };
+  result.peekSide = peekSideFromCross(
+    vec(wall.x - standing.x, wall.y - standing.y),
+    vec(to.x - from.x, to.y - from.y),
+  );
+}
+
+function evaluateDirect(
   from: Vec2i,
   to: Vec2i,
   map: MapData,

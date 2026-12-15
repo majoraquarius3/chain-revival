@@ -50,3 +50,31 @@ on Farm Fight (`ff_farm`).
 | S→C | `movement_tick` | Authoritative tile steps / completions |
 
 Single-player / Offline Quick Start never talks to this server.
+
+### Optional Discord match feed
+
+Set `DISCORD_MULTIPLAYER_WEBHOOK_URL` as a server secret to enable the
+`#multiplayer-matches` feed. Never place webhook URLs in Godot build config or
+the repository. The server polls registered public lobbies and emits new lobby
+announcements, match starts, and results. Training and regimental rooms,
+private solo sessions, development guests, and unrecognized lobby references
+are excluded. `PUBLIC_GAME_SERVER_URL` overrides the exact public game-server
+URL used to select eligible lobby rows; set this explicitly on staging.
+With no webhook configured, posting is disabled.
+
+For the separate `#survival-scores` channel, set
+`DISCORD_SURVIVAL_WEBHOOK_URL` as another server secret. The feed accepts
+only completed authoritative online Survival runs with an authenticated
+player and a resolvable public profile. Offline, abandoned, and development
+guest runs are not posted.
+
+The same public lobby projection is used by `GET /api/live-games` and
+`GET /api/live-games/<lobby UUID>`. Both routes run on the website's own
+game server and never return account IDs, private rooms, or credentials.
+The game still performs its existing authenticated join RPC, which rechecks
+that the lobby is waiting and has a seat.
+
+The multiplayer posts' **Join Lobby** link uses `PUBLIC_WEBSITE_ORIGIN`
+(default: `https://chain-revival.com`). Open lobbies link directly to their
+join landing page; match starts and results link to Live Games because the
+multiplayer server does not admit new players once the match is underway.

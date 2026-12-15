@@ -17,31 +17,34 @@ const TEXT_DISABLED := Color("606060")
 const TEXT_MUTED := Color("1A1A1A")
 const TEXT_STATUS_RED := Color("C00000")
 const TEXT_CHAT_SYSTEM := Color("CC0000")
-const CHAT_BG := Color("FFFFFF")
+const CHAT_BG := Color("1A1A1A")
 const SELECTED_TINT := Color(0.92, 0.92, 0.85, 1.0)
 const FONT_PATH := "res://assets/ui/fonts/tahoma.ttf"
 const FONT_FALLBACK_PATH := "res://assets/ui/fonts/microsoft_sans_serif.ttf"
 const BLANK_BUTTON_PATH := "res://assets/ui/toolbar/blank_button.png"
-const GRENADE_BUTTON_PATH := "res://assets/ui/toolbar/grenade_button.png"
+# The recovered button has the original artwork and the same bevel as the blank.
+const ORIGINAL_GRENADE_BUTTON := preload("res://assets/ui/toolbar/grenade_button.png")
+const GRENADE_ART_RECT := Rect2i(3, 4, 21, 19)
 ## OG toolbar rows are short — one text line with minimal padding.
 const FONT_SIZE := 10
 const ROW_HEIGHT := 18
 const BUTTON_HEIGHT := 18
 const BUTTON_WIDTH_DEFAULT := 60
 const GRENADE_BUTTON_SIZE := Vector2(60, 18)
+## Cap the separate icon so a taller or wider toolbar does not stretch it.
+const GRENADE_ICON_MAX_WIDTH := 16
 const PANEL_MARGIN := 2
 const BUTTON_GAP := 1
 
 static var _cached_theme: Theme
+static var _web_dialog_theme: Theme
+static var _touch_dialog_theme: Theme
 static var _font: Font
 static var _blank_tex_normal: Texture2D
 static var _blank_tex_pressed: Texture2D
 static var _blank_tex_disabled: Texture2D
-static var _grenade_tex_normal: Texture2D
-static var _grenade_tex_pressed: Texture2D
-static var _grenade_tex_disabled: Texture2D
+static var _grenade_icon: Texture2D
 static var _blank_styles: Dictionary = {} ## key -> StyleBoxTexture
-static var _grenade_styles: Dictionary = {}
 static var _panel_style_cached: StyleBoxTexture
 static var _inset_style_cached: StyleBoxTexture
 static var _chat_panel_cached: StyleBoxFlat
@@ -122,14 +125,39 @@ static func apply_to(node: Node) -> void:
 	if node is Control:
 		(node as Control).theme = get_theme()
 	elif node is Window:
-		(node as Window).theme = get_theme()
+		(node as Window).theme = _get_web_dialog_theme() if OS.has_feature("web") else get_theme()
+
+
+static func _get_web_dialog_theme() -> Theme:
+	if _web_dialog_theme == null:
+		_web_dialog_theme = get_theme().duplicate() as Theme
+		var surface := StyleBoxFlat.new()
+		surface.bg_color = Color("a6a39a")
+		surface.content_margin_left = 16.0
+		surface.content_margin_right = 16.0
+		surface.content_margin_top = 16.0
+		surface.content_margin_bottom = 16.0
+		_web_dialog_theme.set_stylebox("panel", "AcceptDialog", surface)
+		for kind in ["Label", "Button", "LineEdit"]:
+			_web_dialog_theme.set_font_size("font_size", kind, 19)
+		_web_dialog_theme.set_color("font_color", "LineEdit", TEXT_WHITE)
+		_web_dialog_theme.set_color("font_uneditable_color", "LineEdit", TEXT_WHITE)
+		_web_dialog_theme.set_color("font_placeholder_color", "LineEdit", Color("cccccc"))
+	if TouchBrowser.is_active():
+		if _touch_dialog_theme == null:
+			_touch_dialog_theme = _web_dialog_theme.duplicate() as Theme
+			_touch_dialog_theme.set_constant("buttons_min_width", "AcceptDialog", 106)
+			_touch_dialog_theme.set_constant("buttons_min_height", "AcceptDialog", 69)
+			_touch_dialog_theme.set_font_size("font_size", "Button", 23)
+		return _touch_dialog_theme
+	return _web_dialog_theme
 
 
 static func selected_modulate(is_selected: bool) -> Color:
 	return SELECTED_TINT if is_selected else Color.WHITE
 
 
-## Shared grenade chrome — same StyleBox instances for every row.
+## Shared grenade chrome — blank frame plus a separate capped icon.
 static func style_grenade_button(button: Button) -> void:
 	if button == null:
 		return
@@ -141,12 +169,20 @@ static func style_grenade_button(button: Button) -> void:
 	button.add_theme_stylebox_override("hover_pressed", grenade_button_style(true, true, false))
 	button.add_theme_stylebox_override("disabled", grenade_button_style(false, false, true))
 	button.add_theme_stylebox_override("focus", grenade_button_style(false, false, false))
+	button.icon = _grenade_icon
+	button.expand_icon = false
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	button.add_theme_constant_override("icon_max_width", GRENADE_ICON_MAX_WIDTH)
 	button.add_theme_color_override("font_color", TEXT_WHITE)
 	button.add_theme_color_override("font_hover_color", TEXT_WHITE)
 	button.add_theme_color_override("font_pressed_color", TEXT_WHITE)
 	button.add_theme_color_override("font_hover_pressed_color", TEXT_WHITE)
 	button.add_theme_color_override("font_disabled_color", Color(0.75, 0.75, 0.75, 1.0))
 	button.add_theme_color_override("font_focus_color", TEXT_WHITE)
+	button.add_theme_color_override("icon_pressed_color", Color(0.72, 0.72, 0.72, 1.0))
+	button.add_theme_color_override("icon_hover_pressed_color", Color(0.72, 0.72, 0.72, 1.0))
+	button.add_theme_color_override("icon_disabled_color", Color(0.85, 0.85, 0.85, 1.0))
 	button.add_theme_font_size_override("font_size", FONT_SIZE)
 	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.clip_text = true
@@ -172,7 +208,7 @@ static func chat_input_style() -> StyleBoxFlat:
 		return _chat_input_cached
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = CHAT_BG
-	sb.border_color = Color("404040")
+	sb.border_color = Color("555555")
 	sb.set_border_width_all(1)
 	sb.content_margin_left = 4
 	sb.content_margin_top = 2
@@ -232,24 +268,14 @@ static func blank_button_style(pressed: bool, hover: bool, disabled: bool = fals
 
 
 static func grenade_button_style(pressed: bool, hover: bool, disabled: bool = false) -> StyleBoxTexture:
-	_ensure_textures()
-	if hover and not pressed and not disabled:
-		return grenade_button_style(false, false, false)
-	var key := _style_key(pressed, false, disabled)
-	if _grenade_styles.has(key):
-		return _grenade_styles[key] as StyleBoxTexture
-	var tex := _grenade_tex_normal
-	if disabled:
-		tex = _grenade_tex_disabled
-	elif pressed:
-		tex = _grenade_tex_pressed
-	var content_l := 27 if pressed else 26
-	var content_r := 4 if pressed else 5
-	var content_t := 1
-	var sb := _style_from_texture(tex, 2, content_l, content_t)
-	sb.content_margin_right = content_r
-	_grenade_styles[key] = sb
-	return sb
+	## grenade_button.png uses the same bevel as blank_button.png. Keep that
+	## frame, and draw the grenade as an icon so it is not stretched with it.
+	return blank_button_style(pressed, hover, disabled)
+
+
+## The grenade is a separate capped icon, so toolbar growth does not resize it.
+static func apply_grenade_layout_scale(_scale_x: float, _scale_y: float) -> void:
+	pass
 
 
 static func _style_key(pressed: bool, hover: bool, disabled: bool) -> String:
@@ -262,10 +288,31 @@ static func _ensure_textures() -> void:
 	_blank_tex_normal = _load_texture(BLANK_BUTTON_PATH, true)
 	_blank_tex_pressed = _make_pressed_texture(_blank_tex_normal)
 	_blank_tex_disabled = _make_modulated_texture(_blank_tex_normal, Color(0.85, 0.85, 0.85, 1.0))
-	_grenade_tex_normal = _load_texture(GRENADE_BUTTON_PATH, true)
-	_grenade_tex_pressed = _make_pressed_texture(_grenade_tex_normal)
-	_grenade_tex_disabled = _make_modulated_texture(_grenade_tex_normal, Color(0.85, 0.85, 0.85, 1.0))
+	_grenade_icon = _load_grenade_icon()
 	_textures_ready = true
+
+
+static func _load_grenade_icon() -> Texture2D:
+	# Always read the imported original. Raw source PNGs aren't guaranteed to be
+	# present in an export, and the old separate PNG was replacement artwork.
+	var source := ORIGINAL_GRENADE_BUTTON.get_image()
+	var backing := _blank_tex_normal.get_image()
+	var icon := Image.create(GRENADE_ART_RECT.size.x, GRENADE_ART_RECT.size.y, false, Image.FORMAT_RGBA8)
+	for y in range(icon.get_height()):
+		for x in range(icon.get_width()):
+			var source_point := GRENADE_ART_RECT.position + Vector2i(x, y)
+			var pixel := source.get_pixelv(source_point)
+			var background := backing.get_pixelv(source_point)
+			# Lift the dark artwork off the blank bevel so it doesn't bring a
+			# rectangular patch with it on pressed and disabled button states.
+			var alpha := maxf((background.r - pixel.r) / maxf(background.r, 0.001),
+				maxf((background.g - pixel.g) / maxf(background.g, 0.001),
+					(background.b - pixel.b) / maxf(background.b, 0.001)))
+			if alpha < 0.075:
+				continue
+			var ink := (pixel - background * (1.0 - alpha)) / alpha
+			icon.set_pixel(x, y, Color(clampf(ink.r, 0, 1), clampf(ink.g, 0, 1), clampf(ink.b, 0, 1), alpha))
+	return ImageTexture.create_from_image(icon)
 
 
 static func _load_texture(path: String, procedural_fallback: bool) -> Texture2D:

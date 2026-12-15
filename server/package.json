@@ -8,7 +8,9 @@
     "dev": "tsx src/index.ts",
     "build": "tsc",
     "test": "tsx --test tests/*.test.ts",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test:smoke": "node --import tsx src/gameplay_smoke.ts",
+    "test:load": "node --import tsx src/stress_test.ts"
   },
   "dependencies": {
     "ws": "^8.18.0"

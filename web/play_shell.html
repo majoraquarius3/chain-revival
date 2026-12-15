@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>$GODOT_PROJECT_NAME</title>
+$GODOT_HEAD_INCLUDE
+<style>
+  :root { color-scheme: dark; background: #121c17; color: #fff; font: 16px system-ui, sans-serif; }
+  body { margin: 0; overflow: hidden; overscroll-behavior: none; }
+  #stage { position: fixed; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+  .overlay { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center;
+    text-align: center; padding: 20px; background: #121c17; }
+  [hidden] { display: none !important; }
+  progress { width: min(70vw, 350px); margin: 0 auto; }
+  #rotate { display: none; }
+  @media (pointer: coarse) and (orientation: portrait) and (max-width: 740px) {
+    #rotate:not([hidden]) { display: grid; }
+  }
+  a, button { color: inherit; }
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="canvas" aria-label="Chain Revival game" tabindex="0"></canvas>
+  <section id="loading" class="overlay" aria-live="polite">
+    <h1>Chain Revival</h1><p id="status">Loading the game…</p>
+    <progress id="progress" aria-label="Game download progress"></progress>
+    <p id="retry" hidden><a href="./">Retry</a> · <a href="/play">Back to Play</a></p>
+  </section>
+  <aside id="rotate" class="overlay" hidden>
+    <h1>Turn your phone sideways</h1><p>Chain Revival plays in landscape on phones.</p>
+    <a href="/play">Back to Play</a>
+  </aside>
+</main>
+<script src="$GODOT_URL"></script>
+<script>
+(() => {
+  const stage = document.querySelector('#stage');
+  const canvas = document.querySelector('#canvas');
+  const progress = document.querySelector('#progress');
+  const rotate = document.querySelector('#rotate');
+  const touch = matchMedia('(pointer: coarse)');
+  const browserWindow = window.visualViewport;
+  const config = $GODOT_CONFIG;
+  let gameStarted = false;
+  config.canvas = canvas;
+  config.canvasResizePolicy = 0;
+
+  function resize() {
+    // A virtual keyboard is not an orientation change. Use the layout viewport
+    // for the rotate prompt and the visual viewport for the available canvas.
+    const editing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
+    rotate.hidden = !gameStarted || editing;
+    if (touch.matches && browserWindow && editing) {
+      stage.style.height = Math.max(100, browserWindow.height - stage.offsetTop) + 'px';
+    } else {
+      stage.style.removeProperty('height');
+    }
+    // Cap only device pixel density, not game visuals. A 3x phone screen
+    // doesn't need nine times the framebuffer pixels for this sprite game.
+    const density = touch.matches ? Math.min(devicePixelRatio || 1, 1.5) : (devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(stage.clientWidth * density));
+    const h = Math.max(1, Math.round(stage.clientHeight * density));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+  }
+  new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+  browserWindow?.addEventListener('resize', resize);
+  document.addEventListener('focusin', resize);
+  document.addEventListener('focusout', () => requestAnimationFrame(resize));
+  resize();
+
+  const error = (message) => {
+    document.querySelector('#status').textContent = message;
+    progress.hidden = true;
+    document.querySelector('#retry').hidden = false;
+  };
+  if (typeof Engine === 'undefined') {
+    error('Could not download the game. Check your connection and try again.');
+    return;
+  }
+  const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+  if (missing.length) {
+    error('This browser cannot run Chain Revival. ' + missing.join(' '));
+    return;
+  }
+  new Engine(config).startGame({
+    onProgress(current, total) {
+      if (total > 0) { progress.max = total; progress.value = Math.min(current, total); }
+    },
+  }).then(() => {
+    gameStarted = true;
+    document.querySelector('#loading').hidden = true;
+    resize();
+  }).catch(() => error('Could not start Chain Revival. Reload to retry.'));
+})();
+</script>
+</body>
+</html>

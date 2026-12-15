@@ -26,6 +26,11 @@ import {
   vec,
 } from "../src/types";
 import { getWeapon } from "../src/weapons";
+import {
+  MODERATE_COVER_SUPPRESSION_MULT,
+  PRONE_SUPPRESSION_MULT,
+  rangeSuppressionGainRuntime,
+} from "../src/stress_accuracy";
 
 function emptyState(): GameState {
   const state = new GameState(MapData.empty(24, 24));
@@ -377,8 +382,101 @@ test("both-client combat payload is a delta not a full GameState", () => {
   assert.ok(shot.deathSpriteFamily);
 });
 
-test("lethality is applied to hit chance", () => {
-  assert.equal(LETHALITY_MULTIPLIER, 0.9);
+test("automatic bursts cap lethal rolls without trimming ammo, tracers or cadence", () => {
+  for (const [id, maxRolls] of [["thompson", 2], ["mp40", 2], ["bar", 3], ["mg42", 3]] as const) {
+    for (const lowAmmo of [false, true]) {
+      const state = emptyState();
+      pair(state, vec(4, 4), vec(4, 8));
+      const weapon = getWeapon(id)!;
+      const shooter = usa(state);
+      shooter.assignWeapon(id, true);
+      if (lowAmmo) shooter.ammoCurrent = 1;
+      const ammo = shooter.ammoCurrent;
+      const cost = Math.min(ammo, weapon.roundsPerAttack);
+      const rolls = Math.min(cost, maxRolls);
+      beginFirePrep(state, shooter, 4);
+      advanceSim(state, 5000);
+      const at = state.clock.getTicksMsec();
+      state.rng.forceChance = false;
+      const shot = resolveShot(state, shooter, ger(state), true);
+      assert.equal(shot.fired, true, id);
+      assert.equal(state.rng.callCount, rolls, id);
+      const perRound = shot.hitFinal * LETHALITY_MULTIPLIER;
+      assert.ok(Math.abs(shot.killChance - (1 - (1 - perRound) ** rolls)) < 1e-12);
+      assert.equal(shot.ammoCurrent, ammo - cost, id);
+      assert.equal(shot.tracerCount, weapon.tracerCount, id);
+      assert.equal(shot.fireReadyAfterMsec - at, BASE_FIRE_CYCLE_SEC * 1000, id);
+    }
+  }
+});
+
+test("automatic bursts cap sustained stress before cover and prone reductions", () => {
+  for (const [id, range] of [["thompson", 11], ["bar", 19]] as const) {
+    const weapon = getWeapon(id)!;
+    const base = rangeSuppressionGainRuntime(weapon.suppressionGenerated, weapon.stressLimitTiles, range);
+    assert.ok(base < 65 && base * 1.5 > 65, id);
+    for (const [sustained, protectedTarget] of [[false, false], [true, false], [true, true]] as const) {
+      const state = emptyState();
+      pair(state, vec(4, 2), vec(4, 2 + range));
+      usa(state).assignWeapon(id, true);
+      usa(state).sustainedFire = sustained;
+      if (protectedTarget) {
+        ger(state).positionState = POSITION_DOWN;
+        state.map.placeObject(vec(4, 1 + range), "haybail", "BG01");
+      }
+      beginFirePrep(state, usa(state), range);
+      advanceSim(state, 5000);
+      state.rng.forceChance = false;
+      const shot = resolveShot(state, usa(state), ger(state), true);
+      const reduction = protectedTarget ? MODERATE_COVER_SUPPRESSION_MULT * PRONE_SUPPRESSION_MULT : 1;
+      assert.equal(shot.fired, true, id);
+      assert.equal(shot.hadCover, protectedTarget, id);
+      assert.ok(Math.abs(shot.targetStress - (sustained ? 65 : base) * reduction) < 1e-12, id);
+    }
+  }
+});
+
+test("rifle sustained suppression remains uncapped by the automatic-burst limit", () => {
+  const state = emptyState();
+  pair(state, vec(4, 2), vec(4, 13));
+  const shooter = usa(state);
+  const rifle = getWeapon("m1_garand")!;
+  shooter.assignWeapon(rifle.weaponId, true);
+  shooter.sustainedFire = true;
+  beginFirePrep(state, shooter, 11);
+  advanceSim(state, 5000);
+  state.rng.forceChance = false;
+  const shot = resolveShot(state, shooter, ger(state), true);
+  assert.equal(shot.fired, true);
+  const expected = rangeSuppressionGainRuntime(rifle.suppressionGenerated, rifle.stressLimitTiles, 11) * 1.5;
+  assert.ok(expected > 65 && expected < 100);
+  assert.ok(Math.abs(shot.targetStress - expected) < 1e-12);
+});
+
+test("a rifle makes one lethal roll against 60 percent of final hit chance", () => {
+  assert.equal(LETHALITY_MULTIPLIER, 0.6);
+  for (const [roll, expectedKill] of [[0.599, true], [0.601, false]] as const) {
+    const state = emptyState();
+    pair(state);
+    const shooter = usa(state);
+    shooter.assignWeapon("m1_garand", true);
+    const ammoBefore = shooter.ammoCurrent;
+    beginFirePrep(state, shooter, 1);
+    advanceSim(state, 5000);
+    const rolls: number[] = [];
+    const chance = state.rng.chance.bind(state.rng);
+    state.rng.chance = probability => {
+      rolls.push(probability);
+      return chance(probability);
+    };
+    state.rng.nextFloat = () => roll;
+    const shot = resolveShot(state, shooter, ger(state), true);
+    assert.equal(shot.fired, true);
+    assert.equal(shot.hitFinal, 1);
+    assert.deepEqual(rolls, [0.6]);
+    assert.equal(shot.killed, expectedKill);
+    assert.equal(shot.ammoCurrent, ammoBefore - 1);
+  }
 });
 
 test("prone shooter and target change final hit chance", () => {

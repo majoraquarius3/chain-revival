@@ -8,6 +8,7 @@ signal face_toggled(soldier_id: int, is_pressed: bool)
 signal position_toggled(soldier_id: int, is_down: bool)
 signal fire_control_selected(soldier_id: int, fire_control_state: int)
 signal grenade_toggled(soldier_id: int, is_pressed: bool)
+@warning_ignore("unused_signal")
 signal ammo_adjust_requested(soldier_id: int, delta: int)
 
 @export var soldier_id: int = 1
@@ -31,6 +32,7 @@ signal ammo_adjust_requested(soldier_id: int, delta: int)
 @onready var _hit_label: Label = %HitLabel
 
 var _row_enabled: bool = true
+var _fire_at_force_disabled: bool = false
 var _move_buttons: Dictionary = {}
 var _team_id: int = Team.USA
 ## Stance for Down/Up label; button itself stays momentary (not latched).
@@ -162,15 +164,42 @@ func set_grenade_pressed(is_pressed: bool) -> void:
 func set_activity_status(text: String) -> void:
 	if _status_label.text != text:
 		_status_label.text = text
-	## Stunned must read clearly without greying the whole row (that looks like death).
+	## font_color, not modulate: modulate multiplies into the red base and hides the tint.
+	var color := CocUiTheme.TEXT_STATUS_RED
 	if text == "Stunned":
-		_status_label.modulate = Color(1.0, 0.85, 0.35, 1.0)
-	else:
-		_status_label.modulate = Color.WHITE
+		color = Color("806000")
+	elif text == "Pinned":
+		color = Color("B05000")
+	elif text == "Panicked":
+		color = Color("700000")
+	elif text.begins_with("Cover"):
+		color = Color("006000")
+	_status_label.add_theme_color_override("font_color", color)
 
 
 func set_stress(stress: float) -> void:
-	_stress_label.text = "%d%%" % int(round(clampf(stress, 0.0, 100.0)))
+	var pct := int(round(clampf(stress, 0.0, 100.0)))
+	var band := GameplayPolicies.suppression.stress_band(stress)
+	if band == 0:
+		_stress_label.text = "%d%%" % pct
+		_stress_label.remove_theme_color_override("font_color")
+	else:
+		var label := StressLabels.state_label(stress)
+		_stress_label.text = "%s %d%%" % [label, pct]
+		_stress_label.add_theme_color_override("font_color", _stress_band_color(band))
+
+
+## Dark tones: the stress cell is light gray, so bright yellow would be unreadable.
+static func _stress_band_color(band: int) -> Color:
+	match band:
+		1:
+			return Color("806000")
+		2:
+			return Color("B05000")
+		3:
+			return Color("C00000")
+		_:
+			return Color("700000")
 
 
 func set_hit_pct(hit_pct: float) -> void:
@@ -187,7 +216,7 @@ func set_row_enabled(enabled: bool) -> void:
 		_update_fire_at_highlight(false)
 		_fire_at_button.set_block_signals(false)
 	_row_enabled = enabled
-	_fire_at_button.disabled = not enabled
+	_fire_at_button.disabled = not enabled or _fire_at_force_disabled
 	_run_to_button.disabled = not enabled
 	_crawl_to_button.disabled = not enabled
 	_hold_fire_button.disabled = not enabled
@@ -207,6 +236,32 @@ func apply_coc_inset_wells(inset: StyleBox) -> void:
 		var panel := get_node_or_null(panel_name) as PanelContainer
 		if panel != null:
 			panel.add_theme_stylebox_override("panel", inset)
+
+
+func set_button_mask(mask: Dictionary) -> void:
+	_run_to_button.disabled = not bool(mask.get("run_to", false))
+	_crawl_to_button.disabled = not bool(mask.get("crawl_to", false))
+	_fire_at_button.disabled = not bool(mask.get("fire_at", false))
+	_face_button.disabled = not bool(mask.get("face", false))
+	_position_button.disabled = not bool(mask.get("position", false))
+	_grenade_button.disabled = not bool(mask.get("grenade", false))
+	_fire_at_will_button.disabled = not bool(mask.get("fire_at_will", false))
+	_hold_fire_button.disabled = not bool(mask.get("hold_fire", false))
+
+
+func set_fire_at_button_enabled(enabled: bool) -> void:
+	_fire_at_force_disabled = not enabled
+	_fire_at_button.disabled = not _row_enabled or not enabled
+	if not enabled and _fire_at_button.button_pressed:
+		_fire_at_button.set_pressed_no_signal(false)
+		_update_fire_at_highlight(false)
+
+
+func set_grenade_button_enabled(enabled: bool) -> void:
+	_grenade_button.disabled = not _row_enabled or not enabled
+	if not enabled and _grenade_button.button_pressed:
+		_grenade_button.set_pressed_no_signal(false)
+		_update_grenade_highlight(false)
 
 
 func set_move_button_enabled(movement_mode: int, enabled: bool) -> void:
