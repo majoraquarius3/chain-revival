@@ -4368,21 +4368,24 @@ func _finalize_shot_result(
 				shooter_view.play_fire(
 					shooter.position_state, shooter.facing_direction, side, fire_aim, corner_cell,
 				)
-		if target != null:
+		if shooter != null and target != null:
 			_spawn_shot_tracers(shooter, target, maxi(result.tracer_count, 1), result)
 			result.messages.append("Tracer created")
 		if _tutorial_controller != null and shooter != null:
 			_tutorial_controller.notify_soldier_fired(shooter.soldier_id)
 
 	if result.killed and target != null:
-		var threat_step := shooter.grid_position - target.grid_position
+		## Offline CombatSystem already plays this cue. Online shots bypass it.
+		if GameModeManager.is_local_multiplayer():
+			AudioManager.play_death(target.team_id)
+		var threat_step := shooter.grid_position - target.grid_position if shooter != null else Vector2i(0, 1)
 		var target_view: Soldier = _get_view(target.team_id, target.soldier_id)
 		if target_view != null:
 			## Use stance_at_death — mark_killed already forced position_state DOWN.
 			target_view.play_death_sequence(threat_step, target.stance_at_death, target.death_sprite_family)
 		## mark_killed clears the path; drop that soldier's red run-to diamond.
 		_sync_run_to_destination_overlay()
-	elif result.hit and target != null and not result.killed:
+	elif result.hit and shooter != null and target != null and not result.killed:
 		var threat_step := shooter.grid_position - target.grid_position
 		var target_view: Soldier = _get_view(target.team_id, target.soldier_id)
 		if target_view != null:

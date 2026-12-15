@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _test_stale_fire_frame_cleared_to_idle()
 	await _test_corner_fire_returns_corner_idle()
 	await _test_server_corner_shot_presentation()
+	_test_online_death_without_shooter()
 	await _test_idle_facing_corner_peeks()
 	print("")
 	print("Idle vs combat pose integration: %d passed, %d failed" % [_passed, _failed])
@@ -429,3 +430,26 @@ func _test_server_corner_shot_presentation() -> void:
 	scene.free()
 	tracers.queue_free()
 	soldier.queue_free()
+
+
+func _test_online_death_without_shooter() -> void:
+	var mode := GameModeManager.get_mode()
+	GameModeManager.set_mode(GameMode.LOCAL_MULTIPLAYER)
+	var scene := preload("res://scripts/core/main.gd").new()
+	var target := SoldierStateClass.new(1, Vector2i(24, 20), Team.GERMANY)
+	var shot := AuthoritativeSync.combat_shot_from_payload({"fired": true, "killed": true})
+	var tracers := Node2D.new()
+	scene._tracers_root = tracers
+	var shooter := SoldierStateClass.new(1, Vector2i(20, 20), Team.USA)
+	var before: int = AudioManager._death_pool_index
+	scene._finalize_shot_result(shot, shooter, target)
+	_assert("online shot death plays one sound",
+		AudioManager._death_pool_index == (before + 1) % AudioManager.DEATH_PLAYER_COUNT)
+	tracers.free()
+	scene._tracers_root = null
+	before = AudioManager._death_pool_index
+	scene._finalize_shot_result(shot, null, target)
+	_assert("online death still plays once without a local shooter",
+		AudioManager._death_pool_index == (before + 1) % AudioManager.DEATH_PLAYER_COUNT)
+	scene.free()
+	GameModeManager.set_mode(mode)
