@@ -52,12 +52,16 @@ function useLiveRequest<T>(path: string | null, parse: (data: unknown) => T, all
     if (!path) return
     let disposed = false
     let timeout: ReturnType<typeof setTimeout> | undefined
-    let controller: AbortController | undefined
+    let cancelRequest: (() => void) | undefined
     async function refresh(requestPath: string) {
-      controller = new AbortController()
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)])
+      const controller = new AbortController()
+      const deadline = setTimeout(() => controller.abort(), 8_000)
+      cancelRequest = () => {
+        clearTimeout(deadline)
+        controller.abort()
+      }
       try {
-        const response = await fetch(requestPath, { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+        const response = await fetch(requestPath, { signal: controller.signal, cache: 'no-store', headers: { Accept: 'application/json' } })
         if (!disposed) {
           if (response.status === 404 && allowNotFound && response.headers.get('content-type')?.startsWith('application/json')) {
             setState({ path: requestPath, result: { status: 'not_found' } })
@@ -71,6 +75,8 @@ function useLiveRequest<T>(path: string | null, parse: (data: unknown) => T, all
       } catch {
         if (!disposed) setState({ path: requestPath, result: { status: 'unavailable' } })
       } finally {
+        clearTimeout(deadline)
+        cancelRequest = undefined
         if (!disposed) timeout = setTimeout(() => void refresh(requestPath), 15_000)
       }
     }
@@ -78,7 +84,7 @@ function useLiveRequest<T>(path: string | null, parse: (data: unknown) => T, all
     return () => {
       disposed = true
       clearTimeout(timeout)
-      controller?.abort()
+      cancelRequest?.()
     }
   }, [path, parse, allowNotFound])
 

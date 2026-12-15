@@ -18,9 +18,10 @@ export function Play() {
 
   useEffect(() => {
     const controller = new AbortController()
-    const timeout = AbortSignal.timeout(8_000)
+    let disposed = false
+    const timeout = setTimeout(() => controller.abort(), 8_000)
     fetch('/api/browser-game', {
-      signal: AbortSignal.any([controller.signal, timeout]),
+      signal: controller.signal,
       cache: 'no-store',
       credentials: 'omit',
     }).then(async response => {
@@ -31,11 +32,15 @@ export function Play() {
       if (typeof body !== 'object' || body === null || !('ready' in body) || typeof body.ready !== 'boolean') {
         throw new Error('Invalid game status')
       }
-      if (!controller.signal.aborted) setAvailability(body.ready ? 'ready' : 'offline')
+      if (!disposed) setAvailability(body.ready ? 'ready' : 'offline')
     }).catch(() => {
-      if (!controller.signal.aborted) setAvailability('error')
-    })
-    return () => controller.abort()
+      if (!disposed) setAvailability('error')
+    }).finally(() => clearTimeout(timeout))
+    return () => {
+      disposed = true
+      clearTimeout(timeout)
+      controller.abort()
+    }
   }, [attempt])
 
   useEffect(() => {
