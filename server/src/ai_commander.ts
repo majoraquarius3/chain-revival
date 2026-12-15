@@ -231,7 +231,7 @@ function standIsDirectlyBehind(stand: Vec2i, threat: Vec2i, map: GameState["map"
 }
 
 /** Find nearest directional cover stand within maxDist of nearCell. */
-function nearestCoverWithin(
+export function nearestCoverWithin(
   state: GameState,
   nearCell: Vec2i,
   faceToward: Vec2i,
@@ -244,11 +244,19 @@ function nearestCoverWithin(
   const map = state.map;
   const requireDir = faceToward.x > -900 && !vecEq(faceToward, nearCell);
 
-  // Collect all cover-providing tiles as candidates
+  // Scan only the Manhattan diamond. Keep the original row order and
+  // scoring below so equally good stands still produce the same orders.
   const byDist = new Map<number, Vec2i[]>();
-  for (let y = 0; y < map.height; y++) {
-    for (let x = 0; x < map.width; x++) {
+  const firstY = Math.max(0, Math.ceil(nearCell.y - maxDist));
+  const lastY = Math.min(map.height - 1, Math.floor(nearCell.y + maxDist));
+  for (let y = firstY; y <= lastY; y++) {
+    const reach = maxDist - Math.abs(y - nearCell.y);
+    const firstX = Math.max(0, Math.ceil(nearCell.x - reach));
+    const lastX = Math.min(map.width - 1, Math.floor(nearCell.x + reach));
+    for (let x = firstX; x <= lastX; x++) {
       const cell = vec(x, y);
+      const dist = manhattan(cell, nearCell);
+      if (dist <= 0) continue;
       if (!map.isWalkable(cell)) continue;
       // Check adjacent tiles for cover objects
       let hasCover = false;
@@ -258,8 +266,6 @@ function nearestCoverWithin(
         if (def && def.providesCover) { hasCover = true; break; }
       }
       if (!hasCover) continue;
-      const dist = manhattan(cell, nearCell);
-      if (dist > maxDist || dist <= 0) continue;
       if (rejectClaimed && claimed.some((c) => vecEq(c, cell))) continue;
       if (!byDist.has(dist)) byDist.set(dist, []);
       byDist.get(dist)!.push(cell);
