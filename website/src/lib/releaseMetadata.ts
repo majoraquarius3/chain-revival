@@ -1,14 +1,14 @@
-const RELEASE_ASSET_PATH = /^\/dukesgamelab\/chain-revival\/releases\/download\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)\/[^/]+\.zip$/
+const RELEASE_ASSET_PATH = /^\/(dukesgamelab|majoraquarius3)\/chain-revival\/releases\/download\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)\/[^/]+\.zip$/
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-export function getTaggedAsset(downloadUrl: string): { tag: string } | null {
+export function getTaggedAsset(downloadUrl: string): { owner: string; tag: string } | null {
   try {
     const url = new URL(downloadUrl)
     if (url.origin !== 'https://github.com' || url.username || url.password || url.search || url.hash) return null
     const match = RELEASE_ASSET_PATH.exec(url.pathname)
-    return match ? { tag: match[1] } : null
+    return match ? { owner: match[1], tag: match[2] } : null
   } catch {
     return null
   }

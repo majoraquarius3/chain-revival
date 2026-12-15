@@ -31,20 +31,21 @@ export function WindowsDownload({ downloadUrl: configuredUrl, gameVersion, relea
   const downloadUrl = String(configuredUrl ?? '').trim()
   const hasDownload = downloadUrl !== ''
   const taggedAsset = getTaggedAsset(downloadUrl)
+  const owner = taggedAsset?.owner
   const tag = taggedAsset?.tag ?? null
   const stamp = tag ? tag.slice(1) : String(gameVersion ?? '').trim()
   const version = hasDownload && stamp ? stamp : '—'
   const publishedAt = matchingPublishedAt(releaseMetadata, downloadUrl, stamp)
   const [legacyRelease, setLegacyRelease] = useState<{ url: string; date: string } | null>(null)
   useEffect(() => {
-    if (!tag || publishedAt) return
+    if (!owner || !tag || publishedAt) return
     // Older builds lack game_release. Look up the exact tagged release, never
     // /latest (which excludes prereleases), and verify the attached ZIP.
     const controller = new AbortController()
     const request = async () => {
       try {
         const response = await fetch(
-          `https://api.github.com/repos/dukesgamelab/chain-revival/releases/tags/${encodeURIComponent(tag)}`,
+          `https://api.github.com/repos/${owner}/chain-revival/releases/tags/${encodeURIComponent(tag)}`,
           { signal: controller.signal },
         )
         if (!response.ok) return
@@ -56,7 +57,7 @@ export function WindowsDownload({ downloadUrl: configuredUrl, gameVersion, relea
     }
     void request()
     return () => controller.abort()
-  }, [downloadUrl, publishedAt, tag])
+  }, [downloadUrl, owner, publishedAt, tag])
   const releaseDate = formatReleaseDate(publishedAt ?? (legacyRelease?.url === downloadUrl ? legacyRelease.date : null))
   const fileName = fileNameFromUrl(downloadUrl)
   const specs = [
