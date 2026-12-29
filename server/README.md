@@ -66,7 +66,20 @@ For the separate `#survival-scores` channel, set
 `DISCORD_SURVIVAL_WEBHOOK_URL` as another server secret. The feed accepts
 only completed authoritative online Survival runs with an authenticated
 player and a resolvable public profile. Offline, abandoned, and development
-guest runs are not posted.
+guest runs are not posted. Each completed run is announced, not just a
+personal best. Use **Retreat** for a deliberate finish instead of closing the
+match or browser.
+
+For Fly production, the exact webhook variable must exist in the app's own
+Secrets (not just GitHub Actions). Deploying the image does not create this
+secret. On startup, look for `[Discord Survival] Enabled` in the app's logs;
+if the feed is disabled, logs distinguish missing and invalid configuration.
+For a signed-in completed run, `[Discord feed] Delivered survival:` confirms
+Discord accepted the message, and skipped/rejected/unavailable logs identify
+failed attempts without showing any webhook token. The server retries the
+public display-name lookup and explicit HTTP 429 rate limits, but will not
+retry an ambiguous POST that might have been accepted. This is not a durable
+outbox or historical backfill; a server restart can lose pending announcements.
 
 The same public lobby projection is used by `GET /api/live-games` and
 `GET /api/live-games/<lobby UUID>`. Both routes run on the website's own
