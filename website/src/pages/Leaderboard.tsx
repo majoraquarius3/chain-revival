@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { getDisplayRank } from '../lib/ranks'
 import { RankBadge } from '../components/RankBadge'
 import { MatchRow } from '../components/MatchRow'
+import { SurvivalScores } from '../components/SurvivalScores'
 import { fetchCareerSurvival, formatDeaths, formatEfficiency, formatKillsPerGame, formatSurvivalPercent, type CareerSurvival } from '../lib/survival'
 
 interface PlayerRow {
@@ -37,7 +38,7 @@ interface AllMatchRow {
 }
 
 export function Leaderboard({ userId }: { userId: string | null }) {
-  const [tab, setTab] = useState<'top' | 'matches' | 'all'>('top')
+  const [tab, setTab] = useState<'top' | 'matches' | 'all' | 'survival'>('top')
   const [players, setPlayers] = useState<PlayerRow[]>([])
   const [matches, setMatches] = useState<MatchHistoryRow[]>([])
   const [allMatches, setAllMatches] = useState<AllMatchRow[]>([])
@@ -180,7 +181,7 @@ export function Leaderboard({ userId }: { userId: string | null }) {
       <h1 className="text-3xl font-bold mb-6">Leaderboard</h1>
 
       <div className="flex flex-wrap items-center gap-4 mb-6">
-        <div className="flex rounded-lg bg-slate-800 p-1">
+        <div className="flex flex-wrap rounded-lg bg-slate-800 p-1">
           <button
             onClick={() => setTab('top')}
             className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
@@ -196,6 +197,15 @@ export function Leaderboard({ userId }: { userId: string | null }) {
             }`}
           >
             All Matches
+          </button>
+          <button
+            onClick={() => setTab('survival')}
+            aria-pressed={tab === 'survival'}
+            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+              tab === 'survival' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Survival Scores
           </button>
           {userId && (
             <button
@@ -219,6 +229,8 @@ export function Leaderboard({ userId }: { userId: string | null }) {
           />
         )}
       </div>
+
+      {tab === 'survival' && <SurvivalScores userId={userId} />}
 
       {tab === 'top' && (
         <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl overflow-x-auto">

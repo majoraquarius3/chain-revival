@@ -64,6 +64,7 @@ import { startSurvivalAnnouncements } from "./discord_survival";
 import { startSurvivalScorePersistence } from "./survival_scores";
 import { allowSocketRequest, BROWSER_SOCKET_PATH, serveBrowserGame } from "./browser_game";
 import { handleLiveGamesHttp } from "./live_games_http";
+import { handleSurvivalLeaderboardHttp } from "./survival_leaderboard";
 
 const PORT = parseInt(process.env.PORT ?? "3000", 10);
 let match = new LocalMatch();
@@ -878,6 +879,7 @@ if (hasBuilds) {
 async function serveStatic(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) {
   if (await serveBrowserGame(req, res, BROWSER_GAME_DIR)) return;
   if (await handleLiveGamesHttp(req, res)) return;
+  if (await handleSurvivalLeaderboardHttp(req, res)) return;
   if (await handleDevLobbyHttp(req, res)) {
     return;
   }

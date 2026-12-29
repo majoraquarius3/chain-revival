@@ -30,3 +30,16 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+### Survival scores
+
+The Leaderboard's **Survival Scores** tab displays the top 50 personal bests from
+completed signed-in Survival Online runs. The same-origin
+`GET /api/survival-scores` route uses the existing
+`server/sql/037_survival_runs.sql` high-score view on the authoritative server.
+It sends only public profile names/IDs, score, and wave; no raw run history or
+service-role credentials go to the website. Signed-in players can also see
+their own best via the existing RLS-protected view, even outside the top 50.
+Difficulty is not stored in the existing schema, so scores are combined across
+difficulties. Vite proxies the read-only route to the local authoritative
+server using `CHAIN_REVIVAL_DEV_API_PORT` (default 3000).
