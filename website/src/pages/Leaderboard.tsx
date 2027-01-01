@@ -188,7 +188,7 @@ export function Leaderboard({ userId }: { userId: string | null }) {
               tab === 'top' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
-            Top Players
+            Top Players (Multiplayer)
           </button>
           <button
             onClick={() => setTab('all')}
