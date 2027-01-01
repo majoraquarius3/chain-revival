@@ -14,6 +14,7 @@ import { effectiveWeaponRange } from "./weapons";
 import { AiCommander } from "./ai_commander";
 import { AiTeamCoordinator } from "./ai_team_coordinator";
 import { buildSnapshot } from "./ai_commander";
+import type { AiObserver } from "./match_diagnostics";
 import type { GameState } from "./game_state";
 import type { SoldierState } from "./soldier_state";
 import { findPath } from "./pathfinder";
@@ -118,7 +119,7 @@ export class AiCommanderFramework {
   }
 
   /** Run one AI think cycle. Called from the match simulation tick. */
-  tick(state: GameState): void {
+  tick(state: GameState, observer?: AiObserver): void {
     if (!this.enabled || this.commanders.size === 0) {
       return;
     }
@@ -177,6 +178,7 @@ export class AiCommanderFramework {
         claimed,
         nowMsec,
         snapshot,
+        observer,
       );
 
       if (!commander.soldierIds) this.coordinator.setClaim(commander.playerId, cell);

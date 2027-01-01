@@ -72,6 +72,7 @@ import {
   type VisibilityUpdatePayload,
 } from "./types";
 import { ReplayRecorder, type ReplayData } from "./replay_recorder";
+import { MatchDiagnostics, localDiagnosticSink, type DiagnosticSink } from "./match_diagnostics";
 
 // Set SERVER_BUILD_ID to a public release label or short commit SHA at deploy time.
 const configuredBuildId = process.env.SERVER_BUILD_ID?.trim() ?? "";
@@ -135,6 +136,8 @@ export interface MatchOptions {
   survival?: boolean;
   survivalDifficulty?: SurvivalDifficulty;
   unranked?: boolean;
+  /** Injected only by local tests/benchmarks. Not a network option. */
+  diagnosticSink?: DiagnosticSink;
 }
 
 const DIAG_INTERVAL_MSEC = 5000;
@@ -168,6 +171,9 @@ export class LocalMatch {
   visibilitySends = 0;
   private aiFramework: AiCommanderFramework | null = null;
   private readonly replay = new ReplayRecorder();
+  private diagnostics: MatchDiagnostics | null = null;
+  private diagnosticAttempted = false;
+  private readonly diagnosticSink?: DiagnosticSink;
 
   private waitForBothSides = true;
   private matchStarted = false;
@@ -183,6 +189,7 @@ export class LocalMatch {
 
   constructor(mapId = DEFAULT_MAP_ID, options: MatchOptions = {}) {
     this.dbMatchId = randomUUID();
+    this.diagnosticSink = options.diagnosticSink ?? localDiagnosticSink();
     this.matchId = options.matchId ?? MATCH_ID;
     this.singlePlayerTeam = options.singlePlayerTeam ?? null;
     this.survival = options.survival === true;
@@ -329,6 +336,7 @@ export class LocalMatch {
 
   /** Stop an abandoned private match without recording it as a completed result. */
   dispose(): void {
+    this.diagnostics?.finish(this.gameState, "abandoned");
     if (this.clientReadyTimer) {
       clearTimeout(this.clientReadyTimer);
       this.clientReadyTimer = null;
@@ -375,6 +383,7 @@ export class LocalMatch {
     this.clock.stop();
     this.gameState.timers.clear();
     this.stopDriver();
+    this.diagnostics?.finish(this.gameState, "abandoned");
   }
 
   /**
@@ -419,6 +428,7 @@ export class LocalMatch {
       timeRemainingSec: this.gameState.scenario.timeRemainingSec,
     });
     this.stopDriver();
+    this.diagnostics?.finish(this.gameState, "forfeit", END_CAUSE_FORFEIT);
 
     if (this.onMatchEnded) {
       const clientTeams = new Map<string, number | null>();
@@ -761,6 +771,13 @@ export class LocalMatch {
    * Does not broadcast the full GameState.
    */
   simulationTick(tickId: number, _tickMsec: number): void {
+    if (this.diagnosticSink && !this.diagnosticAttempted) {
+      this.diagnosticAttempted = true;
+      this.diagnostics = MatchDiagnostics.start(this.dbMatchId, this.gameState,
+        this.survival ? "survival" : this.singlePlayerTeam !== null ? "bot_1v1" :
+          this.unranked ? "guest_multiplayer" : "multiplayer",
+        this.diagnosticSink, this.survivalDifficulty);
+    }
     const recovered = recoverStunTick(this.gameState);
     if (recovered.length > 0) {
       this.broadcast({
@@ -825,6 +842,7 @@ export class LocalMatch {
           simMsec: this.clock.getTicksMsec(),
         });
       }
+      this.diagnostics?.snapshot(this.gameState);
       return;
     }
     if (this.survivalWaves && this.gameState.soldiersOnTeam(TEAM_USA).some(s => !s.isDead)) {
@@ -841,7 +859,9 @@ export class LocalMatch {
     }
     // AI commanders think on a staggered schedule (every ~4 ticks).
     if (this.aiFramework !== null) {
-      this.aiFramework.tick(this.gameState);
+      const diagnostic = this.diagnostics;
+      this.aiFramework.tick(this.gameState, diagnostic?.enabled
+        ? trace => diagnostic.decision(this.clock.getTicksMsec(), trace) : undefined);
     }
     if (tickId % COMBAT_SCAN_TICKS === 0) {
       // Process grenade fuse expiry before combat shots
@@ -910,6 +930,7 @@ export class LocalMatch {
       }
       if (scenarioEnded) this.finishScenario();
     }
+    this.diagnostics?.snapshot(this.gameState);
   }
 
   /** Deliberate retreat shows the usual debrief; dropping the socket only abandons the run. */
@@ -963,6 +984,8 @@ export class LocalMatch {
       timeRemainingSec: this.gameState.scenario.timeRemainingSec,
     });
     this.stopDriver();
+
+    this.diagnostics?.finish(this.gameState, "completed", this.gameState.scenario.endCause);
 
     // Notify index.ts so it can record the result in Supabase
     if (this.onMatchEnded) {

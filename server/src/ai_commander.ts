@@ -4,6 +4,7 @@
  * Port of ai_commander.gd (standard multiplayer; survival mode excluded).
  */
 
+import type { AiObserver, AiTrace } from "./match_diagnostics";
 import type { GameState } from "./game_state";
 import type { SoldierState } from "./soldier_state";
 import { evaluateTargetCover } from "./los";
@@ -230,6 +231,11 @@ function standIsDirectlyBehind(stand: Vec2i, threat: Vec2i, map: GameState["map"
   return false;
 }
 
+/** Counters observe exactly the existing cover query filters, not hypothetical reasons. */
+interface CoverSearchCounts {
+  adjacentCover: number; claimedRejected: number; directionalRejected: number;
+  scored: number; budgetReached: boolean;
+}
 /** Find nearest directional cover stand within maxDist of nearCell. */
 export function nearestCoverWithin(
   state: GameState,
@@ -239,6 +245,7 @@ export function nearestCoverWithin(
   claimed: Vec2i[] = [],
   rejectClaimed = false,
   preferBehind = false,
+  counts?: CoverSearchCounts,
 ): Vec2i {
   const none = vec(-999, -999);
   const map = state.map;
@@ -266,7 +273,11 @@ export function nearestCoverWithin(
         if (def && def.providesCover) { hasCover = true; break; }
       }
       if (!hasCover) continue;
-      if (rejectClaimed && claimed.some((c) => vecEq(c, cell))) continue;
+      if (counts) counts.adjacentCover++;
+      if (rejectClaimed && claimed.some((c) => vecEq(c, cell))) {
+        if (counts) counts.claimedRejected++;
+        continue;
+      }
       if (!byDist.has(dist)) byDist.set(dist, []);
       byDist.get(dist)!.push(cell);
     }
@@ -285,10 +296,17 @@ export function nearestCoverWithin(
 
     for (const stand of stands) {
       if (requireDir) {
-        if (checksThisQuery >= MAX_COVER_CHECKS_PER_QUERY) break;
+        if (checksThisQuery >= MAX_COVER_CHECKS_PER_QUERY) {
+          if (counts) counts.budgetReached = true;
+          break;
+        }
         checksThisQuery++;
-        if (!standCoveredVsThreat(stand, faceToward, map)) continue;
+        if (!standCoveredVsThreat(stand, faceToward, map)) {
+          if (counts) counts.directionalRejected++;
+          continue;
+        }
       }
+      if (counts) counts.scored++;
       let score = dist + claimPenalty(stand, claimed);
       if (preferBehind && requireDir) {
         if (standIsDirectlyBehind(stand, faceToward, map)) {
@@ -306,7 +324,10 @@ export function nearestCoverWithin(
       const nextMin = i + 1 < distances.length ? distances[i + 1] : 999999;
       if (bestScore <= nextMin) return clampWalkable(map, best);
     }
-    if (checksThisQuery >= MAX_COVER_CHECKS_PER_QUERY) break;
+    if (checksThisQuery >= MAX_COVER_CHECKS_PER_QUERY) {
+      if (counts) counts.budgetReached = true;
+      break;
+    }
   }
   return best.x > -900 ? clampWalkable(map, best) : none;
 }
@@ -378,6 +399,7 @@ function objectivesForPlan(
   teamId: number,
   planId: string,
   claimed: Vec2i[],
+  findCover = nearestCoverWithin,
 ): AiObjective[] {
   const out: AiObjective[] = [];
   const ownAnchor = teamAnchor(state, teamId);
@@ -414,7 +436,7 @@ function objectivesForPlan(
         { id: "defend_right", label: "Defend Right", cell: dSectors.right, prio: 12 },
       ];
       for (const lane of lanes) {
-        const cover = nearestCoverWithin(state, lane.cell, enemyAnchor, 12, claimed, true, true);
+        const cover = findCover(state, lane.cell, enemyAnchor, 12, claimed, true, true);
         const cell = cover.x > -900 ? cover : clampWalkable(state.map, lane.cell);
         out.push(makeObj(lane.id, lane.label, cell, "hold", lane.prio));
         if (cell.x > -900) claimed = [...claimed, cell];
@@ -488,6 +510,21 @@ export class AiCommander {
 
   // Snapshot (set per tick)
   private snapshot: AiBattlefieldSnapshot | null = null;
+  private trace: AiTrace | null = null;
+
+  private traceCover(
+    state: GameState, from: Vec2i, toward: Vec2i, radius: number,
+    claimed?: Vec2i[], rejectClaimed?: boolean, preferBehind?: boolean,
+  ): Vec2i {
+    const counts = this.trace ? { adjacentCover: 0, claimedRejected: 0,
+      directionalRejected: 0, scored: 0, budgetReached: false } : undefined;
+    const result = nearestCoverWithin(state, from, toward, radius, claimed, rejectClaimed, preferBehind, counts);
+    if (counts) this.trace!.searches.push([from.x, from.y, toward.x, toward.y, radius,
+      rejectClaimed ? 1 : 0, preferBehind ? 1 : 0, result.x, result.y,
+      counts.adjacentCover, counts.claimedRejected, counts.directionalRejected,
+      counts.scored, counts.budgetReached ? 1 : 0]);
+    return result;
+  }
 
   constructor(playerId: number, teamId: number, planId = PLAN_ATTACK_CENTER, private readonly pressObjectiveWithoutContact = false,
     readonly soldierIds?: ReadonlySet<number>) {
@@ -512,6 +549,7 @@ export class AiCommander {
     claimedObjectives: Vec2i[],
     nowMsec: number,
     snapshot: AiBattlefieldSnapshot | null = null,
+    observer?: AiObserver,
   ): Vec2i {
     this.commandsThisTick = 0;
     this.nowMsec = nowMsec;
@@ -522,11 +560,39 @@ export class AiCommander {
 
     const visible = this.snapshot.visibleFor(this.playerId);
     const known = this.snapshot.knownFor(this.playerId);
+    if (observer) {
+      this.trace = { commander: this.playerId, team: this.teamId, plan: this.planId, previousState: this.stateId, state: this.stateId,
+        objective: null, target: "", visible: visible.map(s => [s.teamId, s.soldierId]), reaction: null,
+        survivalAssault: null, squad: this.livingSoldiers(state).map(s => [s.soldierId, s.stress,
+          s.isMoving ? 1 : 0, s.receivedSuppressionThisTick ? 1 : 0]), searches: [], orders: [] };
+      const original = submitCommand;
+      submitCommand = command => {
+        const result = original(command);
+        const target = command.targetCell as Vec2i | undefined;
+        this.trace!.orders.push([String(command.type), Number(command.soldierId ?? -1),
+          target?.x ?? -999, target?.y ?? -999, Number(command.scope ?? -1),
+          Number(command.movementMode ?? command.positionState ?? -1),
+          Number(command.targetSoldierId ?? -1), result.success]);
+        return result;
+      };
+    }
+    const emitTrace = () => {
+      if (!this.trace || !observer) return;
+      const objective = this.currentObjective;
+      this.trace.objective = objective ? [objective.objectiveId, objective.cell.x, objective.cell.y] : null;
+      this.trace.state = this.stateId;
+      this.trace.target = this.currentTargetKey;
+      const trace = this.trace;
+      this.trace = null;
+      observer(trace);
+    };
     if (this.soldierIds) {
       this.runSurvivalWave(state, findPath, submitCommand, visible, known);
+      emitTrace();
       return this.currentObjective?.cell ?? vec(-999, -999);
     }
     const reaction = this.threatsForReaction(state, visible, known);
+    if (this.trace) this.trace.reaction = reaction.map(s => [s.teamId, s.soldierId]);
 
     if (reaction.length === 0) {
       this.currentTargetKey = "";
@@ -543,6 +609,7 @@ export class AiCommander {
     }
 
     this.runState(state, findPath, submitCommand, visible, known, reaction);
+    emitTrace();
 
     if (this.currentObjective && objValid(this.currentObjective)) {
       return this.currentObjective.cell;
@@ -567,6 +634,7 @@ export class AiCommander {
     this.currentObjective = makeObj("survival_route", this.survivalRouteDone ? "GE Lines" : lane, goal, "sector", 20);
 
     const inAssault = known.some(enemy => manhattan(center, enemy.gridPosition) <= SURVIVAL_ASSAULT_RANGE);
+    if (this.trace) this.trace.survivalAssault = inAssault;
     if (visible.length > 0) {
       this.faceThreat(state, submit, visible);
       this.tryFire(state, submit, visible);
@@ -592,7 +660,7 @@ export class AiCommander {
     const target = threat?.gridPosition ?? goal;
     const from = soldier.gridPosition;
     if (threat && !standCoveredVsThreat(from, target, state.map)) {
-      const cover = nearestCoverWithin(state, from, target, 10, [], false, true);
+      const cover = this.traceCover(state, from, target, 10, [], false, true);
       if (cover.x > -900 && this.coverIsShortOfThreat(from, cover, target) &&
           manhattan(cover, target) < manhattan(from, target) &&
           this.submitMove(state, submit, soldier.teamId, soldier.soldierId, cover, MOVE_SCOPE_SINGLE,
@@ -615,7 +683,8 @@ export class AiCommander {
   // -------------------------------------------------------------------------
 
   private replan(state: GameState, claimed: Vec2i[], visible: SoldierState[]): void {
-    const options = objectivesForPlan(state, this.teamId, this.planId, claimed);
+    const options = objectivesForPlan(state, this.teamId, this.planId, claimed,
+      this.trace ? this.traceCover.bind(this) : nearestCoverWithin);
     if (options.length === 0) {
       this.currentObjective = null;
       this.stateId = ST_PLAN;
@@ -678,7 +747,7 @@ export class AiCommander {
         } else if (this.underSuppression(state)) {
           const approach = this.threatCellOrApproach(state, known);
           const center = this.formationCenter(state);
-          const cover = nearestCoverWithin(state, center, approach, COVER_SEEK_MAX_DIST, [], false, true);
+          const cover = this.traceCover(state, center, approach, COVER_SEEK_MAX_DIST, [], false, true);
           this.tryTakeCover(state, findPath, submit, [], COVER_SEEK_MAX_DIST, this.coverApproachMode(state), cover);
         } else if (!this.fireteamIsMoving(state)) {
           if (this.isHoldObjective() && this.defensivePostsReached(state)) {
@@ -782,9 +851,9 @@ export class AiCommander {
         if (this.takeCoverIndividually(state, findPath, submit, threatCell, seekMax)) return;
         if (this.contactBoundActive && this.fireteamIsMoving(state)) return;
 
-        let nearbyCover = nearestCoverWithin(state, center, threatCell, seekMax, [], false, true);
+        let nearbyCover = this.traceCover(state, center, threatCell, seekMax, [], false, true);
         if (nearbyCover.x <= -900 && seekMax < COVER_SEEK_MAX_DIST) {
-          nearbyCover = nearestCoverWithin(state, center, threatCell, COVER_SEEK_MAX_DIST, [], false, true);
+          nearbyCover = this.traceCover(state, center, threatCell, COVER_SEEK_MAX_DIST, [], false, true);
         }
         if (nearbyCover.x > -900 && !vecEq(nearbyCover, center)) {
           if (this.tryTakeCover(state, findPath, submit, threats, seekMax, this.coverApproachMode(state), nearbyCover)) {
@@ -965,7 +1034,7 @@ export class AiCommander {
       if (!this.hasCommandBudget()) break;
       if (soldier.isMoving) continue;
       if (standCoveredVsThreat(soldier.gridPosition, threatCell, state.map)) continue;
-      const cover = nearestCoverWithin(state, soldier.gridPosition, threatCell, seekMax, claimed, true, true);
+      const cover = this.traceCover(state, soldier.gridPosition, threatCell, seekMax, claimed, true, true);
       if (cover.x <= -900 || vecEq(cover, soldier.gridPosition)) continue;
       if (!state.map.isWalkable(cover)) continue;
       if (this.submitMove(state, submit, soldier.teamId, soldier.soldierId, cover, MOVE_SCOPE_SINGLE, this.coverApproachMode(state))) {
@@ -1004,7 +1073,7 @@ export class AiCommander {
       if (!standCoveredVsThreat(mover.gridPosition, threatCell, state.map)) continue;
 
       const claimed = sorted.filter((s) => s.soldierId !== mover.soldierId).map((s) => ({ ...s.gridPosition }));
-      const cover = nearestCoverWithin(state, mover.gridPosition, threatCell, ADVANCE_BOUND_MAX_DIST, claimed, true, true);
+      const cover = this.traceCover(state, mover.gridPosition, threatCell, ADVANCE_BOUND_MAX_DIST, claimed, true, true);
       if (cover.x <= -900 || vecEq(cover, mover.gridPosition) || !state.map.isWalkable(cover)) continue;
       if (!this.coverIsShortOfThreat(mover.gridPosition, cover, threatCell)) continue;
 
@@ -1037,7 +1106,7 @@ export class AiCommander {
     const obj = this.currentObjective.cell;
     const oldObjDist = manhattan(center, obj);
 
-    const cover = nearestCoverWithin(state, center, threat.gridPosition, 6, []);
+    const cover = this.traceCover(state, center, threat.gridPosition, 6, []);
     if (cover.x <= -900) return false;
     if (!this.coverIsShortOfThreat(center, cover, threat.gridPosition)) return false;
     if (manhattan(cover, obj) >= oldObjDist) return false;
@@ -1446,7 +1515,7 @@ export class AiCommander {
     const oldDist = manhattan(fromCell, objectiveCell);
     if (oldDist <= ADVANCE_BOUND_MAX_DIST) return vec(-999, -999);
     const face = enemyAnchor.x > -900 ? enemyAnchor : objectiveCell;
-    const cover = nearestCoverWithin(state, fromCell, face, ADVANCE_BOUND_MAX_DIST);
+    const cover = this.traceCover(state, fromCell, face, ADVANCE_BOUND_MAX_DIST);
     if (cover.x <= -900) return vec(-999, -999);
     const step = manhattan(cover, fromCell);
     if (step < ADVANCE_BOUND_MIN_DIST) return vec(-999, -999);
