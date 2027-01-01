@@ -139,20 +139,21 @@ func _build_layout() -> void:
 	body.add_child(left["root"])
 
 	## Center: assign / return / add ammo only (player box lives above soldiers on the right).
+	## Use ASCII direction markers: the bundled Tahoma font lacks filled triangle glyphs.
 	var mid := VBoxContainer.new()
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.custom_minimum_size = Vector2(140, 0)
 	mid.add_theme_constant_override("separation", 8)
 	_assign_button = Button.new()
-	_assign_button.text = "Assign to ▶▶▶"
+	_assign_button.text = "Assign to >"
 	_assign_button.pressed.connect(_on_assign_pressed)
 	mid.add_child(_assign_button)
 	_return_button = Button.new()
-	_return_button.text = "Return ◀◀◀"
+	_return_button.text = "Return <"
 	_return_button.pressed.connect(_on_return_pressed)
 	mid.add_child(_return_button)
 	_add_ammo_button = Button.new()
-	_add_ammo_button.text = "Add Ammo ▶"
+	_add_ammo_button.text = "Add Ammo >"
 	_add_ammo_button.tooltip_text = (
 		"Give an Ammunition Box to the selected soldier (adds another starting load; stackable)."
 	)
