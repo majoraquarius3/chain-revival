@@ -1,0 +1,197 @@
+name: Release Chain Revival (Windows + Fly)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'tools/release/**'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version without v (e.g. 0.22.16-beta)'
+        type: string
+        required: true
+      publish:
+        description: 'Deploy Fly and publish Windows after all checks (unchecked = build only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Share the lock with the two manual release workflows; never cancel an active deploy.
+concurrency:
+  group: ${{ inputs.publish && 'chain-revival-production-release' || format('chain-revival-dry-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate version and release target
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+          PUBLISH: ${{ inputs.publish }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -z "$REQUESTED_VERSION" ]; then
+            echo '::error::A release version is required.'
+            exit 1
+          fi
+          python3 tools/release/publish.py validate --version "$VERSION" --sha "$GITHUB_SHA"
+          if [ "$PUBLISH" = true ] && { [ "$GITHUB_REPOSITORY" != majoraquarius3/chain-revival ] || [ "$GITHUB_REF" != refs/heads/main ]; }; then
+            echo '::error::Production release must run on main in Major’s repository.'
+            exit 1
+          fi
+      - run: python3 -m unittest discover -s tools/release -p 'test_*.py'
+
+  preflight:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check existing tags and update feed before any deployment
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 tools/release/publish.py preflight --version "$VERSION" --sha "$GITHUB_SHA"
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+      - name: Verify Fly access without modifying it
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          test -n "$FLY_API_TOKEN" || { echo '::error::Missing production FLY_API_TOKEN'; exit 1; }
+          flyctl status --app chain-revival-ax0q1g
+
+  windows:
+    needs: validate
+    uses: ./.github/workflows/build-windows-beta.yml
+    with:
+      version: ${{ inputs.version || '0.0.0-ci' }}
+
+  browser:
+    needs: validate
+    uses: ./.github/workflows/build-web-beta.yml
+    with:
+      version: ${{ inputs.version || '0.0.0-ci' }}
+
+  package-windows:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: release
+      - name: Package and verify release ZIP (unsigned)
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+        run: |
+          jq -n --arg version "$VERSION" --arg sha "$GITHUB_SHA" '{version:$version,sha:$sha}' > release/release-info.json
+          (cd release && zip -X -r "../ChainRevival-${VERSION}.zip" .)
+          python3 tools/release/publish.py verify-zip --version "$VERSION" --sha "$GITHUB_SHA" --archive "ChainRevival-${VERSION}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-zip
+          path: ChainRevival-*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  verify-fly-image:
+    needs: browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: chain-revival-web-beta
+          path: website/public/game
+      - name: Build and verify exact browser and website image
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+        run: |
+          sh tools/release/release-marker.sh "$VERSION" "$GITHUB_SHA"
+          docker build -t chain-revival:verification .
+          container=$(docker run --rm --detach --network none --env WEB_GAME_ENABLED=1 chain-revival:verification)
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker exec "$container" sh -ec 'for path in /website/dist/index.html /app/dist/index.js /website/dist/release-info.json /website/dist/game/index.html /website/dist/game/index.js /website/dist/game/index.pck /website/dist/game/index.wasm; do test -s "$path"; done'
+          docker exec "$container" node -e '
+            (async () => {
+              const url = "http://127.0.0.1:3000";
+              for (let i = 0; i < 30; i++) {
+                const response = await fetch(url + "/api/browser-game").catch(() => null);
+                if (response?.ok && (await response.json()).ready === true) {
+                  const marker = await fetch(url + "/release-info.json");
+                  const game = await fetch(url + "/game/", { method: "HEAD" });
+                  if (marker.ok && (await marker.json()).sha === process.argv[1] && game.ok && game.headers.get("content-type")?.startsWith("text/html")) return;
+                }
+                await new Promise(resolve => setTimeout(resolve, 500));
+              }
+              throw new Error("Browser game did not become ready in the production image");
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+          ' "$GITHUB_SHA"
+
+  deploy-fly:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [preflight, package-windows, verify-fly-image]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: chain-revival-web-beta
+          path: website/public/game
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+      - name: Deploy existing Fly application and verify live release
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          # A rerun must recheck the version before touching production.
+          python3 tools/release/publish.py preflight --version "$VERSION" --sha "$GITHUB_SHA"
+          sh tools/release/release-marker.sh "$VERSION" "$GITHUB_SHA"
+          flyctl deploy --remote-only --app chain-revival-ax0q1g
+          sh tools/release/verify-fly.sh https://chain-revival.com "$VERSION" "$GITHUB_SHA"
+
+  publish-windows:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [package-windows, deploy-fly]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-zip
+      - name: Verify same live server before promoting Windows
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+        run: sh tools/release/verify-fly.sh https://chain-revival.com "$VERSION" "$GITHUB_SHA"
+      - name: Publish ZIP and advance update feed
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 tools/release/publish.py publish --version "$VERSION" --sha "$GITHUB_SHA" --archive "ChainRevival-${VERSION}.zip"

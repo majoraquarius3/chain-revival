@@ -18,11 +18,11 @@ export default defineConfig({
         target: `http://127.0.0.1:${Number(port)}`,
         ws: true,
       },
-      '^/api/live-games(?:/|\\?|$)': {
+      '^/api/(?:live-games|survival-scores)(?:/|\\?|$)': {
         target: `http://127.0.0.1:${Number(port)}`,
         configure(proxy) {
           proxy.on('proxyReq', proxyRequest => {
-            // The public list and lookup do not need browser credentials.
+            // The public games and scores endpoints do not need browser credentials.
             proxyRequest.removeHeader('cookie')
             proxyRequest.removeHeader('authorization')
           })

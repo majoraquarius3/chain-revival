@@ -8,6 +8,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: ${{ inputs.deploy && 'chain-revival-production-release' || format('chain-revival-dry-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -58,9 +62,6 @@ jobs:
     needs: verify-image
     runs-on: ubuntu-latest
     environment: production
-    concurrency:
-      group: chain-revival-production-fly
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:

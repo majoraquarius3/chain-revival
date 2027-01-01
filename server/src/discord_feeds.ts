@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { LOBBY_UUID, hasLobbyMembers, readPublicLobbies, type PublicGame } from "./public_lobbies";
 
 type EventType = "open" | "start" | "result";
@@ -26,22 +27,43 @@ export function discordText(value: string): string {
 }
 
 export function queueDiscord(webhook: URL | null, key: string, content: string): void {
-  if (!webhook || sentKeys.has(key) || queued >= 64) return;
+  if (!webhook || sentKeys.has(key)) return;
+  if (queued >= 64) {
+    console.warn("[Discord feed] Queue full; skipped %s", key);
+    return;
+  }
   sentKeys.set(key, Date.now());
   if (sentKeys.size > MAX_KEYS) sentKeys.delete(sentKeys.keys().next().value!);
   queued++;
   pending = pending.then(async () => {
     try {
-      const res = await fetch(webhook, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-        redirect: "error", signal: AbortSignal.timeout(5_000),
-      });
-      if (!res.ok) console.warn("[Discord feed] Delivery rejected (HTTP %d)", res.status);
-      await res.body?.cancel();
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const res = await fetch(webhook, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+          redirect: "error", signal: AbortSignal.timeout(5_000),
+        });
+        const retrySeconds = Number(res.headers.get("Retry-After") ?? "1");
+        await res.body?.cancel().catch(() => undefined);
+        if (res.ok) {
+          if (key.startsWith("survival:")) console.info("[Discord feed] Delivered %s", key);
+          break;
+        }
+        // Discord explicitly rejected a rate-limited request, so another
+        // attempt cannot duplicate it. Timeouts, network errors, 5xx and
+        // other status codes are not retried: the post might already exist.
+        if (res.status === 429 && attempt < 2 && Number.isFinite(retrySeconds)
+          && retrySeconds >= 0 && retrySeconds <= 30) {
+          console.warn("[Discord feed] Rate limited; retrying %s", key);
+          await delay(Math.max(100, Math.ceil(retrySeconds * 1_000)));
+          continue;
+        }
+        console.warn("[Discord feed] Delivery rejected for %s (HTTP %d)", key, res.status);
+        break;
+      }
     } catch {
       // Do not log errors that may contain the webhook's bearer token.
-      console.warn("[Discord feed] Delivery unavailable");
+      console.warn("[Discord feed] Delivery unavailable for %s; not retrying an uncertain POST", key);
     } finally {
       queued--;
     }

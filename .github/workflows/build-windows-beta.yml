@@ -1,0 +1,65 @@
+name: Build Windows Beta (artifact only)
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  EXPORT_PRESET: "Windows Desktop"
+  GAME_NAME: "ChainRevival"
+
+jobs:
+  build:
+    name: Export Windows Build
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+      env:
+        HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Link export templates
+        run: |
+          mkdir -p /github/home/.local/share/godot/export_templates
+          ln -s /root/.local/share/godot/export_templates/* \
+            /github/home/.local/share/godot/export_templates/
+
+      - name: Setup export directory
+        run: mkdir -p build/windows
+
+      - name: Stamp exported version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sh tools/release/stamp-version.sh "$VERSION"
+
+      - name: Import Godot assets
+        run: godot --headless --import 2>&1 || true
+
+      - name: Export Windows build
+        run: |
+          godot --headless --export-release \
+            "${{ env.EXPORT_PRESET }}" \
+            build/windows/${{ env.GAME_NAME }}.exe
+
+      - name: Verify Windows export
+        run: |
+          test -s build/windows/ChainRevival.exe
+          test -s build/windows/ChainRevival.pck
+
+      - name: Upload unsigned build
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: build/windows/
+          if-no-files-found: error
+          retention-days: 30
+
