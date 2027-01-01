@@ -3,6 +3,10 @@ name: Build Browser Beta
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -20,6 +24,11 @@ jobs:
           if [ "$HOME" != /root ]; then
             cp -as /root/.local/share/godot/export_templates/. "$HOME/.local/share/godot/export_templates/"
           fi
+      - name: Stamp optional release version
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sh tools/release/stamp-version.sh "$VERSION"
       - name: Export desktop browser beta
         run: |
           sh tools/export_web_beta.sh

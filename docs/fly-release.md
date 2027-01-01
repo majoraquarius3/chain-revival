@@ -40,3 +40,35 @@ Build & Sign Windows is a separate manual workflow. In Major's repo it needs
 when ready to publish: it creates a public GitHub release and updates the live
 download/update feed. Pick an unused, strictly newer version. Check Update Now
 from an existing Windows install, not just a fresh ZIP.
+
+## Preferred: one-click combined release
+
+Open a PR for the approved change and merge into Major's `main`. In **Actions →
+Release Chain Revival (Windows + Fly) → Run workflow**, select `main`, enter a
+new version (e.g. `0.22.16-beta`), and check **publish** when ready for a live
+rollout. Leave publish unchecked for a build-only rehearsal. Workflow-related
+PRs also run the build-only checks automatically with version `0.0.0-ci`.
+
+The combined action checks version/tag/feed and Fly credentials before any
+production changes, exports Windows (currently unsigned) and browser packages
+from the same commit and stamps the same version, tests the server and verifies
+the Docker image, then deploys the current Fly app. It verifies the public
+release marker and browser readiness before publishing the ZIP and advancing
+Supabase's existing `site_settings` update feed. No SQL migrations are run.
+The old separate workflows remain available for targeted recovery; do not queue
+another release while one is active. The new workflow uses the existing
+`production` environment's `FLY_API_TOKEN` and repo/environment
+`SUPABASE_SERVICE_ROLE_KEY`. Rotate an expired Fly token if preflight fails;
+no values need to be put in the repository.
+
+If a run fails, read the failed job: a build-only failure cannot publish; a Fly
+failure cannot promote the Windows updater. If Fly is healthy but publication
+fails, re-run the failed job(s) for the same workflow, version and SHA. It
+checks the live release marker again, refuses older advertised versions or
+tags belonging to another commit, and verifies the existing downloadable ZIP
+rather than overwriting it. Exact already-promoted metadata is a no-op. A ZIP
+from an older manual release without the combined release manifest cannot be
+reused: choose a new version. A published Fly deployment cannot be rolled back
+atomically with a Windows release; verify the reported state before announcing.
+As before, conduct a real Windows updater and guest browser smoke test after
+rollout, plus a signed-in Survival completion if testing Discord/score changes.

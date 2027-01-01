@@ -11,6 +11,10 @@ on:
   #   tags:
   #     - "v*"
 
+concurrency:
+  group: chain-revival-production-release
+  cancel-in-progress: false
+
 env:
   GODOT_VERSION: "4.7.2"
   EXPORT_PRESET: "Windows Desktop"
@@ -18,64 +22,11 @@ env:
 
 jobs:
   build:
-    name: Export Windows Build
-    runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.7.2
-      env:
-        HOME: /root
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Determine version
-        id: version
-        env:
-          INPUT_VERSION: ${{ github.event.inputs.version }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if ! echo "$INPUT_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'; then
-              echo "::error::Invalid version format: $INPUT_VERSION"
-              exit 1
-            fi
-            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Link export templates
-        run: |
-          mkdir -p /github/home/.local/share/godot/export_templates
-          ln -s /root/.local/share/godot/export_templates/* \
-            /github/home/.local/share/godot/export_templates/
-
-      - name: Setup export directory
-        run: mkdir -p build/windows
-
-      - name: Stamp exported version
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'; then
-            echo "::error::Refusing to stamp invalid version: $VERSION"
-            exit 1
-          fi
-          sed -i -E "s/^const VERSION := \".*\"/const VERSION := \"${VERSION}\"/" scripts/core/build_config.gd
-          grep -qE "^const VERSION := \"${VERSION}\"" scripts/core/build_config.gd
-
-      - name: Import Godot assets
-        run: godot --headless --import 2>&1 || true
-
-      - name: Export Windows build
-        run: |
-          godot --headless --export-release \
-            "${{ env.EXPORT_PRESET }}" \
-            build/windows/${{ env.GAME_NAME }}.exe
-
-      - name: Upload unsigned build
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-unsigned
-          path: build/windows/
-          retention-days: 30
+    uses: ./.github/workflows/build-windows-beta.yml
+    with:
+      version: ${{ inputs.version }}
+    permissions:
+      contents: read
 
   sign:
     name: Sign with Certum SimplySign
