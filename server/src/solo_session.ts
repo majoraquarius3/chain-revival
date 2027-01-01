@@ -108,6 +108,7 @@ export class SoloSession {
         if (info.survivalScore !== undefined && info.survivalWave !== undefined) {
           onlineModeEvents.emit("survival-completed", {
             runId: info.dbMatchId, userId, score: info.survivalScore, wave: info.survivalWave,
+            details: info.survivalDetails,
           });
         }
       };

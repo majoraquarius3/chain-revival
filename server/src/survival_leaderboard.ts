@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { DETAIL_COLUMNS, missingSurvivalColumns, readRunDetails, type SurvivalRunDetails } from "./survival_run_details";
 
 const PATH = "/api/survival-scores";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,6 +11,7 @@ export interface PublicSurvivalScore {
   displayName: string;
   score: number;
   wave: number;
+  details: SurvivalRunDetails | null;
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -37,20 +39,25 @@ export async function fetchSurvivalLeaderboard(
 ): Promise<PublicSurvivalScore[]> {
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
 
-  async function read(table: string, query: Record<string, string>): Promise<unknown[]> {
+  async function read(table: string, query: Record<string, string>, allowLegacy = false): Promise<unknown[]> {
     const url = new URL(`/rest/v1/${table}`, supabase);
     url.search = new URLSearchParams(query).toString();
     const response = await request(url, { headers, signal: AbortSignal.timeout(3_000) });
-    if (!response.ok) throw new Error(`Survival score source returned HTTP ${response.status}`);
+    if (!response.ok) {
+      if (allowLegacy && response.status === 400 && missingSurvivalColumns(await response.json().catch(() => null))) {
+        return read(table, { ...query, select: "player_id,score,wave" });
+      }
+      throw new Error(`Survival score source returned HTTP ${response.status}`);
+    }
     const data: unknown = await response.json();
     if (!Array.isArray(data)) throw new Error("Invalid Survival score source");
     return data;
   }
 
   const best = await read("survival_high_scores", {
-    select: "player_id,score,wave", order: "score.desc,wave.desc,completed_at.asc,player_id.asc",
+    select: "player_id,score,wave," + DETAIL_COLUMNS, order: "score.desc,wave.desc,completed_at.asc,player_id.asc",
     limit: String(LIMIT),
-  });
+  }, true);
   if (best.length > LIMIT || !best.every(validBest)) throw new Error("Invalid Survival high scores");
   if (!best.length) return [];
   if (new Set(best.map(row => row.player_id)).size !== best.length) throw new Error("Duplicate Survival score");
@@ -67,7 +74,7 @@ export async function fetchSurvivalLeaderboard(
   // Do not publish a score for a profile that was deleted between queries.
   return best.flatMap(row => {
     const displayName = names.get(row.player_id);
-    return displayName ? [{ playerId: row.player_id, displayName, score: row.score, wave: row.wave }] : [];
+    return displayName ? [{ playerId: row.player_id, displayName, score: row.score, wave: row.wave, details: readRunDetails(row) }] : [];
   });
 }
 

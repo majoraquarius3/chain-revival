@@ -6,7 +6,7 @@ const first = "c8f50636-e9df-4b3f-9a14-cbe19f604d4e";
 const second = "c8f50636-e9df-4b3f-9a14-cbe19f604d4f";
 const third = "c8f50636-e9df-4b3f-9a14-cbe19f604d4a";
 const bests = [
-  { player_id: first, score: 1000, wave: 4, run_id: "private-first" },
+  { player_id: first, score: 1000, wave: 4, run_id: "private-first", enemy_kills: 12, soldiers_lost: 1, soldiers_remaining: 3, outcome: "retreated", difficulty: "hard", duration_ms: 120000 },
   { player_id: second, score: 1000, wave: 3, run_id: "private-second" },
   { player_id: third, score: 50, wave: 1, run_id: "private-third" },
 ];
@@ -15,8 +15,8 @@ const profiles = [
   { id: first, display_name: "Alpha", is_admin: true },
 ];
 const output = [
-  { playerId: first, displayName: "Alpha", score: 1000, wave: 4 },
-  { playerId: second, displayName: "Bravo", score: 1000, wave: 3 },
+  { playerId: first, displayName: "Alpha", score: 1000, wave: 4, details: {enemyKills: 12, soldiersLost: 1, soldiersRemaining: 3, outcome: "retreated" as const, difficulty: "hard" as const, durationMs: 120000} },
+  { playerId: second, displayName: "Bravo", score: 1000, wave: 3, details: null },
 ];
 
 test("survival leaderboard queries only ranked personal bests and public names", async () => {
@@ -32,7 +32,7 @@ test("survival leaderboard queries only ranked personal bests and public names",
   assert.deepEqual(result, output);
   assert.equal(urls.length, 2);
   assert.equal(urls[0].pathname, "/rest/v1/survival_high_scores");
-  assert.equal(urls[0].searchParams.get("select"), "player_id,score,wave");
+  assert.equal(urls[0].searchParams.get("select"), "player_id,score,wave,enemy_kills,soldiers_lost,soldiers_remaining,outcome,difficulty,duration_ms");
   assert.equal(urls[0].searchParams.get("order"), "score.desc,wave.desc,completed_at.asc,player_id.asc");
   assert.equal(urls[0].searchParams.get("limit"), "50");
   assert.equal(urls[1].pathname, "/rest/v1/player_profiles");
@@ -69,4 +69,17 @@ test("HTTP endpoint serves ranked scores, rejects writes and suppresses source e
     handled: true, status: 503, body: { error: "Survival scores temporarily unavailable" },
   });
   assert.equal((await run("/health")).handled, false);
+});
+
+test("legacy schema falls back to score and wave without invented run details", async () => {
+  const request: typeof fetch = async input => {
+    const url = new URL(input.toString());
+    if (url.pathname.endsWith("player_profiles")) return Response.json(profiles);
+    if (url.searchParams.get("select")?.includes("enemy_kills")) {
+      return Response.json({code: "42703", message: "column survival_high_scores.enemy_kills does not exist"}, {status: 400});
+    }
+    return Response.json(bests.map(({player_id, score, wave}) => ({player_id, score, wave})));
+  };
+  const result = await fetchSurvivalLeaderboard("https://test.example", "test-only", request);
+  assert.deepEqual(result, output.map(row => ({...row, details: null})));
 });

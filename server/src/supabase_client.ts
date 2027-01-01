@@ -7,6 +7,9 @@
  *   SUPABASE_SERVICE_ROLE_KEY - the service_role secret from Supabase dashboard
  */
 
+import type { SurvivalCompleted } from "./online_mode_events";
+import { isSurvivalRunDetails, missingSurvivalColumns } from "./survival_run_details";
+
 const SUPABASE_URL = process.env.SUPABASE_URL ?? "";
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
@@ -397,18 +400,21 @@ const SURVIVAL_UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const PG_INT_MAX = 2_147_483_647;
 
 /** Save a server-verified completed run; a repeated run ID is a no-op. */
-export async function recordSurvivalRun(run: {
-  runId: string; userId: string | null; score: number; wave: number;
-}): Promise<void> {
+export async function recordSurvivalRun(run: SurvivalCompleted): Promise<void> {
   if (!isConfigured() || !run.userId || !SURVIVAL_UUID.test(run.userId)
     || !SURVIVAL_UUID.test(run.runId) || !Number.isInteger(run.score)
     || run.score < 0 || run.score > PG_INT_MAX || !Number.isInteger(run.wave)
     || run.wave < 1 || run.wave > PG_INT_MAX) return;
 
   const url = `${SUPABASE_URL}/rest/v1/survival_runs?on_conflict=run_id`;
-  const body = JSON.stringify({
-    run_id: run.runId, player_id: run.userId, score: run.score, wave: run.wave,
-  });
+  const base = { run_id: run.runId, player_id: run.userId, score: run.score, wave: run.wave };
+  const details = isSurvivalRunDetails(run.details) ? run.details : null;
+  let hasDetails = details !== null;
+  let body = JSON.stringify(details ? {
+    ...base, enemy_kills: details.enemyKills, soldiers_lost: details.soldiersLost,
+    soldiers_remaining: details.soldiersRemaining, outcome: details.outcome,
+    difficulty: details.difficulty, duration_ms: details.durationMs,
+  } : base);
   let failure = "request error";
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise(resolve => setTimeout(resolve, attempt * 250));
@@ -421,6 +427,13 @@ export async function recordSurvivalRun(run: {
       });
       if (res.ok) return;
       failure = `HTTP ${res.status}`;
+      if (hasDetails && res.status === 400 && missingSurvivalColumns(await res.json().catch(() => null))) {
+        console.warn("[Supabase] Survival detail migration not installed; preserving score only");
+        hasDetails = false;
+        body = JSON.stringify(base);
+        attempt--;
+        continue;
+      }
       if (res.status !== 429 && res.status < 500) break;
     } catch {
       failure = "network error or timeout";

@@ -46,8 +46,10 @@ import {
   WINNER_GERMANY,
   WINNER_DRAW,
   END_CAUSE_FORFEIT,
+  END_CAUSE_RETREAT,
 } from "./scenario_rules";
 import { SurvivalWaves, type SurvivalDifficulty } from "./survival_waves";
+import type { SurvivalRunDetails } from "./survival_run_details";
 import { PLAN_ATTACK_CENTER } from "./ai_plan";
 import { GameState } from "./game_state";
 import { MapData } from "./map_data";
@@ -117,6 +119,7 @@ export interface MatchEndedInfo {
   replayData: ReplayData | null;
   survivalScore?: number;
   survivalWave?: number;
+  survivalDetails?: SurvivalRunDetails;
 }
 
 export type OnMatchEndedCallback = (info: MatchEndedInfo) => void;
@@ -147,6 +150,7 @@ export class LocalMatch {
   private readonly singlePlayerTeam: number | null;
   private readonly survival: boolean;
   private readonly survivalWaves: SurvivalWaves | null;
+  private readonly survivalDifficulty: SurvivalDifficulty | null;
   private readonly unranked: boolean;
   readonly dbMatchId: string;
   readonly gameState: GameState;
@@ -185,6 +189,7 @@ export class LocalMatch {
     this.unranked = options.unranked === true || this.singlePlayerTeam !== null;
     const map = MapData.loadFromRepo(mapId);
     this.gameState = new GameState(map, options.scenarioTimeSec, this.matchId);
+    this.survivalDifficulty = this.survival ? options.survivalDifficulty ?? null : null;
     this.survivalWaves = this.survival && options.survivalDifficulty
       ? new SurvivalWaves(this.gameState, options.survivalDifficulty)
       : null;
@@ -986,8 +991,24 @@ export class LocalMatch {
         clientTeams,
         replayData: this.replay.getReplayData(),
         ...survivalResult,
+        ...(this.survival ? { survivalDetails: this.survivalRunDetails() } : {}),
       });
     }
+  }
+
+  /** Count actual enemies and own losses, not points or credited friendly-fire kills. */
+  private survivalRunDetails(): SurvivalRunDetails {
+    const own = this.gameState.soldiersOnTeam(TEAM_USA);
+    const remaining = own.filter(s => !s.isDead).length;
+    return {
+      enemyKills: this.gameState.soldiersOnTeam(TEAM_GERMANY).filter(s => s.isDead).length,
+      soldiersLost: own.length - remaining,
+      soldiersRemaining: remaining,
+      outcome: remaining === 0 ? "wiped_out"
+        : this.gameState.scenario.endCause === END_CAUSE_RETREAT ? "retreated" : "completed",
+      difficulty: this.survivalDifficulty,
+      durationMs: this.clock.getTicksMsec(),
+    };
   }
 
   private startDriver(): void {

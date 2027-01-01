@@ -184,6 +184,9 @@ for (const [difficulty, interval] of [["normal", 60], ["hard", 30], ["a_town", 1
       assert.equal(ended[0].endCause, END_CAUSE_EXTERMINATION);
       assert.equal(ended[0].survivalWave, 3);
       assert.equal(ended[0].survivalScore, ended[0].usaTotalPoints);
+      assert.deepEqual(ended[0].survivalDetails, { enemyKills: 4,
+        soldiersLost: match.gameState.soldiersOnTeam(TEAM_USA).length, soldiersRemaining: 0,
+        outcome: "wiped_out", difficulty, durationMs: ended[0].durationMs });
     } finally {
       match.dispose();
     }
@@ -227,11 +230,21 @@ test("each overlapping Survival wave moves independently and explicit retreat en
     match.onMatchEnded = result => results.push(result);
     match.requestSurvivalRetreat("spectator");
     assert.equal(match.matchPhase, "running");
+    const own = match.gameState.soldiersOnTeam(TEAM_USA);
+    const enemies = match.gameState.soldiersOnTeam(TEAM_GERMANY);
+    own[0].isDead = true;
+    enemies[0].isDead = true;
     match.requestSurvivalRetreat("defender");
     match.requestSurvivalRetreat("defender");
     assert.equal(results.length, 1);
     assert.equal(results[0].endCause, END_CAUSE_RETREAT);
     assert.equal(results[0].survivalWave, 3);
+    assert.deepEqual(results[0].survivalDetails, {
+      enemyKills: enemies.filter(s => s.isDead).length,
+      soldiersLost: own.filter(s => s.isDead).length,
+      soldiersRemaining: own.filter(s => !s.isDead).length,
+      outcome: "retreated", difficulty: "a_town", durationMs: results[0].durationMs,
+    });
   } finally {
     match.dispose();
   }
